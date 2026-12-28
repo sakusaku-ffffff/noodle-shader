@@ -1,0 +1,19 @@
+{
+  "name": "io.github.sakusaku-ffffff.noodle-shader",
+  "displayName": "Noodle Shader",
+  "version": "0.1.0",
+  "unity": "2022.3",
+  "description": "Blender-style shader node editor for VRChat (Built-in RP, PC). Builds .shader and .mat from node graphs, imports Blender material node trees.",
+  "license": "Apache-2.0",
+  "licensesUrl": "https://github.com/sakusaku-ffffff/noodle-shader/blob/main/LICENSE",
+  "documentationUrl": "https://github.com/sakusaku-ffffff/noodle-shader",
+  "changelogUrl": "https://github.com/sakusaku-ffffff/noodle-shader/releases",
+  "keywords": ["shader", "node editor", "vrchat", "blender", "toon"],
+  "author": {
+    "name": "sakusaku-ffffff",
+    "url": "https://github.com/sakusaku-ffffff"
+  },
+  "vpmDependencies": {},
+  "legacyFolders": {},
+  "legacyFiles": {}
+}

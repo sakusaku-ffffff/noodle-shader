@@ -1,0 +1,19 @@
+Noodle Shader
+Copyright 2026 sakusaku-ffffff
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes software ported from Cycles, the Blender render engine
+(https://www.cycles-renderer.org/), licensed under the Apache License,
+Version 2.0:
+  Copyright 2011-2022 Blender Foundation
+
+Ported parts are translated from C++ to HLSL:
+  - NodeEditor/Shaders/BNCore.cginc: util/hash.h, svm/noise.h, svm/math_util.h,
+    svm/color_util.h and related files
+  - NodeEditor/Shaders/BNProcedural.cginc: Noise and Voronoi texture kernels
+  - NodeEditor/Shaders/BNLighting.cginc: formulas from closure/bsdf_*.h
+    (Oren-Nayar, toon, microfacet, principled hair and others)
+
+Blender is a registered trademark of the Blender Foundation. This project is not
+affiliated with or endorsed by the Blender Foundation.

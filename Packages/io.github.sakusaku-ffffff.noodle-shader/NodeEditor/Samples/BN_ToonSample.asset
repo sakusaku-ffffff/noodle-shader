@@ -1,0 +1,631 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8dc5b1d479bf15d4bab1ba5edef01af4, type: 3}
+  m_Name: BN_ToonSample
+  m_EditorClassIdentifier: 
+  nodes:
+  - id: N1
+    type: ShaderNodeTexCoord
+    position: {x: -1500, y: -200}
+    label: 
+    props: []
+    inputs: []
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N2
+    type: ShaderNodeTexImage
+    position: {x: -1250, y: -300}
+    label: Main Texture
+    props: []
+    inputs: []
+    texture: {fileID: 2800000, guid: b22cfd6f01b9b3a49bc941c3b8081084, type: 3}
+    ramp: []
+    exposed: 0
+    propertyName: _MainTex
+    collapsed: 0
+    openPanels: []
+  - id: N3
+    type: ShaderNodeRGB
+    position: {x: -1250, y: -560}
+    label: Main Color
+    props:
+    - key: color
+      value: 1,1,1,1
+    inputs: []
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 1
+    propertyName: _Color
+    collapsed: 0
+    openPanels: []
+  - id: N4
+    type: ShaderNodeMix
+    position: {x: -950, y: -380}
+    label: Albedo
+    props:
+    - key: data_type
+      value: RGBA
+    - key: blend_type
+      value: MULTIPLY
+    inputs:
+    - key: Factor_Float
+      value: 1
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N5
+    type: ShaderNodeBsdfDiffuse
+    position: {x: -1250, y: 150}
+    label: 
+    props: []
+    inputs:
+    - key: Color
+      value: 1,1,1,1
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N6
+    type: ShaderNodeShaderToRGB
+    position: {x: -1000, y: 150}
+    label: 
+    props: []
+    inputs: []
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N7
+    type: ShaderNodeRGBToBW
+    position: {x: -800, y: 150}
+    label: 
+    props: []
+    inputs: []
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N8
+    type: ShaderNodeValToRGB
+    position: {x: -620, y: 150}
+    label: Shadow Ramp
+    props:
+    - key: interpolation
+      value: LINEAR
+    inputs: []
+    texture: {fileID: 0}
+    ramp:
+    - pos: 0
+      color: {r: 0.5, g: 0.44, b: 0.62, a: 1}
+    - pos: 0.3
+      color: {r: 0.5, g: 0.44, b: 0.62, a: 1}
+    - pos: 0.36
+      color: {r: 1, g: 1, b: 1, a: 1}
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N9
+    type: ShaderNodeMix
+    position: {x: -330, y: -150}
+    label: Shaded
+    props:
+    - key: data_type
+      value: RGBA
+    - key: blend_type
+      value: MULTIPLY
+    inputs:
+    - key: Factor_Float
+      value: 1
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N10
+    type: BNLightInfo
+    position: {x: -620, y: 520}
+    label: 
+    props: []
+    inputs: []
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N11
+    type: ShaderNodeMix
+    position: {x: -330, y: 420}
+    label: Light Color
+    props:
+    - key: data_type
+      value: RGBA
+    - key: blend_type
+      value: ADD
+    - key: clamp_result
+      value: 1
+    inputs:
+    - key: Factor_Float
+      value: 1
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N12
+    type: ShaderNodeMix
+    position: {x: -80, y: -60}
+    label: Lit
+    props:
+    - key: data_type
+      value: RGBA
+    - key: blend_type
+      value: MULTIPLY
+    inputs:
+    - key: Factor_Float
+      value: 1
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N13
+    type: ShaderNodeLayerWeight
+    position: {x: -620, y: 760}
+    label: 
+    props: []
+    inputs:
+    - key: Blend
+      value: 0.5
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N14
+    type: ShaderNodeMapRange
+    position: {x: -400, y: 760}
+    label: Rim Border
+    props: []
+    inputs:
+    - key: From Min
+      value: 0.68
+    - key: From Max
+      value: 0.85
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N15
+    type: ShaderNodeRGB
+    position: {x: -400, y: 1000}
+    label: Rim Color
+    props:
+    - key: color
+      value: 0.12,0.12,0.16,1
+    inputs: []
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 1
+    propertyName: _RimColor
+    collapsed: 0
+    openPanels: []
+  - id: N16
+    type: ShaderNodeMix
+    position: {x: 150, y: 200}
+    label: Rim
+    props:
+    - key: data_type
+      value: RGBA
+    - key: blend_type
+      value: ADD
+    inputs: []
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N17
+    type: ShaderNodeVectorTransform
+    position: {x: -900, y: 1250}
+    label: 
+    props:
+    - key: vector_type
+      value: NORMAL
+    - key: convert_from
+      value: WORLD
+    - key: convert_to
+      value: CAMERA
+    inputs: []
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N18
+    type: ShaderNodeNewGeometry
+    position: {x: -1150, y: 1250}
+    label: 
+    props: []
+    inputs: []
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N19
+    type: ShaderNodeMapping
+    position: {x: -650, y: 1250}
+    label: 
+    props: []
+    inputs:
+    - key: Location
+      value: 0.5,0.5,0
+    - key: Scale
+      value: 0.5,0.5,1
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N20
+    type: ShaderNodeTexImage
+    position: {x: -400, y: 1250}
+    label: MatCap
+    props:
+    - key: extension
+      value: EXTEND
+    inputs: []
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: _MatCapTex
+    collapsed: 0
+    openPanels: []
+  - id: N21
+    type: ShaderNodeValue
+    position: {x: -400, y: 1550}
+    label: MatCap Strength
+    props:
+    - key: value
+      value: 0
+    inputs: []
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 1
+    propertyName: _MatCapStrength
+    collapsed: 0
+    openPanels: []
+  - id: N22
+    type: ShaderNodeMix
+    position: {x: 400, y: 300}
+    label: MatCap
+    props:
+    - key: data_type
+      value: RGBA
+    - key: blend_type
+      value: SCREEN
+    inputs: []
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N23
+    type: ShaderNodeValue
+    position: {x: 150, y: 700}
+    label: Emission Strength
+    props:
+    - key: value
+      value: 0
+    inputs: []
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 1
+    propertyName: _EmissionStrength
+    collapsed: 0
+    openPanels: []
+  - id: N24
+    type: ShaderNodeMix
+    position: {x: 650, y: 300}
+    label: Emission
+    props:
+    - key: data_type
+      value: RGBA
+    - key: blend_type
+      value: ADD
+    inputs: []
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N25
+    type: ShaderNodeEmission
+    position: {x: 900, y: 200}
+    label: 
+    props: []
+    inputs: []
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N26
+    type: ShaderNodeOutputMaterial
+    position: {x: 1150, y: 200}
+    label: 
+    props:
+    - key: is_active_output
+      value: 1
+    inputs: []
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N27
+    type: ShaderNodeMix
+    position: {x: 650, y: 700}
+    label: Outline Color
+    props:
+    - key: data_type
+      value: RGBA
+    - key: blend_type
+      value: MULTIPLY
+    inputs:
+    - key: Factor_Float
+      value: 1
+    - key: B_Color
+      value: 0.35,0.3,0.35,1
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N28
+    type: ShaderNodeValue
+    position: {x: 650, y: 1000}
+    label: Outline Width
+    props:
+    - key: value
+      value: 0.08
+    inputs: []
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 1
+    propertyName: _OutlineWidth
+    collapsed: 0
+    openPanels: []
+  - id: N29
+    type: BNOutlineOutput
+    position: {x: 1150, y: 600}
+    label: 
+    props: []
+    inputs: []
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N30
+    type: ShaderNodeTexImage
+    position: {x: -1800, y: 150}
+    label: Normal Map
+    props:
+    - key: colorspace
+      value: Non-Color
+    inputs: []
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: _BumpMap
+    collapsed: 0
+    openPanels: []
+  - id: N31
+    type: ShaderNodeNormalMap
+    position: {x: -1500, y: 150}
+    label: 
+    props: []
+    inputs:
+    - key: Strength
+      value: 0
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  links:
+  - fromNode: N1
+    fromSocket: UV
+    toNode: N2
+    toSocket: Vector
+  - fromNode: N2
+    fromSocket: Color
+    toNode: N4
+    toSocket: A_Color
+  - fromNode: N3
+    fromSocket: Color
+    toNode: N4
+    toSocket: B_Color
+  - fromNode: N5
+    fromSocket: BSDF
+    toNode: N6
+    toSocket: Shader
+  - fromNode: N6
+    fromSocket: Color
+    toNode: N7
+    toSocket: Color
+  - fromNode: N7
+    fromSocket: Val
+    toNode: N8
+    toSocket: Fac
+  - fromNode: N4
+    fromSocket: Result_Color
+    toNode: N9
+    toSocket: A_Color
+  - fromNode: N8
+    fromSocket: Color
+    toNode: N9
+    toSocket: B_Color
+  - fromNode: N10
+    fromSocket: Color
+    toNode: N11
+    toSocket: A_Color
+  - fromNode: N10
+    fromSocket: Ambient
+    toNode: N11
+    toSocket: B_Color
+  - fromNode: N9
+    fromSocket: Result_Color
+    toNode: N12
+    toSocket: A_Color
+  - fromNode: N11
+    fromSocket: Result_Color
+    toNode: N12
+    toSocket: B_Color
+  - fromNode: N13
+    fromSocket: Facing
+    toNode: N14
+    toSocket: Value
+  - fromNode: N14
+    fromSocket: Result
+    toNode: N16
+    toSocket: Factor_Float
+  - fromNode: N12
+    fromSocket: Result_Color
+    toNode: N16
+    toSocket: A_Color
+  - fromNode: N15
+    fromSocket: Color
+    toNode: N16
+    toSocket: B_Color
+  - fromNode: N18
+    fromSocket: Normal
+    toNode: N17
+    toSocket: Vector
+  - fromNode: N17
+    fromSocket: Vector
+    toNode: N19
+    toSocket: Vector
+  - fromNode: N19
+    fromSocket: Vector
+    toNode: N20
+    toSocket: Vector
+  - fromNode: N21
+    fromSocket: Value
+    toNode: N22
+    toSocket: Factor_Float
+  - fromNode: N16
+    fromSocket: Result_Color
+    toNode: N22
+    toSocket: A_Color
+  - fromNode: N20
+    fromSocket: Color
+    toNode: N22
+    toSocket: B_Color
+  - fromNode: N23
+    fromSocket: Value
+    toNode: N24
+    toSocket: Factor_Float
+  - fromNode: N22
+    fromSocket: Result_Color
+    toNode: N24
+    toSocket: A_Color
+  - fromNode: N4
+    fromSocket: Result_Color
+    toNode: N24
+    toSocket: B_Color
+  - fromNode: N24
+    fromSocket: Result_Color
+    toNode: N25
+    toSocket: Color
+  - fromNode: N25
+    fromSocket: Emission
+    toNode: N26
+    toSocket: Surface
+  - fromNode: N12
+    fromSocket: Result_Color
+    toNode: N27
+    toSocket: A_Color
+  - fromNode: N27
+    fromSocket: Result_Color
+    toNode: N29
+    toSocket: Color
+  - fromNode: N28
+    fromSocket: Value
+    toNode: N29
+    toSocket: Width
+  - fromNode: N1
+    fromSocket: UV
+    toNode: N30
+    toSocket: Vector
+  - fromNode: N30
+    fromSocket: Color
+    toNode: N31
+    toSocket: Color
+  - fromNode: N31
+    fromSocket: Normal
+    toNode: N5
+    toSocket: Normal
+  settings:
+    renderMethod: 0
+    alphaClip: 0.5
+    cull: 2
+    castShadows: 1
+    zWriteWhenBlended: 0
+    queueOffset: 0
+    additionalLights: 1
+    vrcFallback: Auto
+    inlineConstants: 0
+    outlineEnabled: 1
+    stencilRef: 0
+    stencilComp: 8
+    stencilPass: 0
+    zTest: 4
+  shader: {fileID: 4800000, guid: 1f6757ade95162c46aab58aed6922877, type: 3}
+  material: {fileID: 2100000, guid: fe8ed5e5160d1544cbcb48895fe2ee94, type: 2}
+  viewPosition: {x: 900, y: 350, z: 0}
+  viewScale: {x: 0.45, y: 0.45, z: 1}
+  autoCompile: 1
+  nextId: 32

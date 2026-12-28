@@ -1,0 +1,19 @@
+{
+  "name": "Noodle Shader",
+  "id": "io.github.sakusaku-ffffff.noodle-shader.listing",
+  "url": "https://sakusaku-ffffff.github.io/noodle-shader/index.json",
+  "author": {
+    "name": "sakusaku-ffffff",
+    "url": "https://github.com/sakusaku-ffffff",
+    "email": ""
+  },
+  "description": "Blender-style shader node editor for VRChat",
+  "infoLink": {
+    "text": "GitHub",
+    "url": "https://github.com/sakusaku-ffffff/noodle-shader"
+  },
+  "bannerUrl": "",
+  "githubRepos": [
+    "sakusaku-ffffff/noodle-shader"
+  ]
+}

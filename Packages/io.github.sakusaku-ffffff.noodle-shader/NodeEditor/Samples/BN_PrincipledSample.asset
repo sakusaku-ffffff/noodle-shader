@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8dc5b1d479bf15d4bab1ba5edef01af4, type: 3}
+  m_Name: BN_PrincipledSample
+  m_EditorClassIdentifier: 
+  nodes:
+  - id: N1
+    type: ShaderNodeBsdfPrincipled
+    position: {x: -300, y: -120}
+    label: 
+    props: []
+    inputs: []
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  - id: N2
+    type: ShaderNodeOutputMaterial
+    position: {x: 40, y: -60}
+    label: 
+    props:
+    - key: is_active_output
+      value: 1
+    inputs: []
+    texture: {fileID: 0}
+    ramp: []
+    exposed: 0
+    propertyName: 
+    collapsed: 0
+    openPanels: []
+  links:
+  - fromNode: N1
+    fromSocket: BSDF
+    toNode: N2
+    toSocket: Surface
+  settings:
+    renderMethod: 0
+    alphaClip: 0.5
+    cull: 2
+    castShadows: 1
+    zWriteWhenBlended: 0
+    queueOffset: 0
+    additionalLights: 1
+    vrcFallback: Auto
+    inlineConstants: 0
+    outlineEnabled: 1
+    stencilRef: 0
+    stencilComp: 8
+    stencilPass: 0
+    zTest: 4
+  shader: {fileID: 4800000, guid: 8a70cb859ce185e48af3ed4d2f45ae0f, type: 3}
+  material: {fileID: 2100000, guid: f81d436c9064c3f42bbac17593ad9d46, type: 2}
+  viewPosition: {x: 0, y: 0, z: 0}
+  viewScale: {x: 1, y: 1, z: 1}
+  autoCompile: 1
+  nextId: 3
