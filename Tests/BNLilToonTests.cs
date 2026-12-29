@@ -50,6 +50,7 @@ namespace NoodleShader.NodeEditor
                 ManifestTests();
                 GraphTests();
                 GenericTests();
+                RenderTests();
             }
             catch (Exception e) { Check(false, "例外 " + e); }
             End();
@@ -145,8 +146,10 @@ float2 lilF(float2 uv,
             Check(cache.Length > 0, "試験コンパイルの結果を Library に残す");
             var funcs = BNLilToon.Functions;
             Check(funcs.Count(f => f.ok) >= 40, $"使える関数の数 {funcs.Count(f => f.ok)}");
-            Check(funcs.Where(f => f.supported).All(f => f.ok), "型が対応している関数はすべて試験コンパイルに通る: "
-                  + string.Join(", ", funcs.Where(f => f.supported && !f.ok).Select(f => f.name + " " + f.error)));
+            // APV（URP のプローブボリューム）用の関数は #if の中にあって BRP では宣言されないので、試験コンパイルで外れるのが正しい
+            var failed = funcs.Where(f => f.supported && !f.ok).ToList();
+            Check(failed.All(f => f.name.EndsWith("APV")) && failed.Count > 0, "試験コンパイルで外れるのは BRP にない APV 用の関数だけ: "
+                  + string.Join(", ", failed.Select(f => f.name + " " + f.error)));
             Check(funcs.Any(f => f.name == "lilTooningScale" && f.pixelOnly), "lilTooningScale はピクセルだけ");
             Check(funcs.Any(f => f.name == "lilCalcBlink" && f.time), "lilCalcBlink は時間で変わる");
             // 2 回目は Library から読む
@@ -352,6 +355,170 @@ float2 lilF(float2 uv,
                 EditorPrefs.SetBool("NoodleShader.NodeEditor.LilGeneric", was);
                 BNLilNodes.RefreshGeneric();
             }
+        }
+
+        // ---- 描画して値を比べる ------------------------------------------------------------
+        const int Size = 96;
+
+        static Texture2D Render(Camera cam, Material m, GameObject sphere)
+        {
+            sphere.GetComponent<MeshRenderer>().sharedMaterial = m;
+            var rt = new RenderTexture(Size, Size, 24, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear);
+            cam.targetTexture = rt;
+            cam.Render();
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var t = new Texture2D(Size, Size, TextureFormat.RGBAFloat, false, true);
+            t.ReadPixels(new Rect(0, 0, Size, Size), 0, 0);
+            t.Apply();
+            RenderTexture.active = prev;
+            cam.targetTexture = null;
+            UnityEngine.Object.DestroyImmediate(rt);
+            return t;
+        }
+
+        /// 2 枚の画像の RGB の差の最大と、球に当たった画素の数
+        static (float, int) Diff(Texture2D a, Texture2D b)
+        {
+            var pa = a.GetPixels(); var pb = b.GetPixels();
+            float max = 0; int covered = 0;
+            for (int i = 0; i < pa.Length; i++)
+            {
+                if (pa[i].a > 0.5f || pa[i].r != 0 || pa[i].g != 0 || pa[i].b != 0) covered++;
+                max = Mathf.Max(max, Mathf.Abs(pa[i].r - pb[i].r), Mathf.Abs(pa[i].g - pb[i].g), Mathf.Abs(pa[i].b - pb[i].b));
+            }
+            return (max, covered);
+        }
+
+        /// lilToon 本体の lil_common_frag.hlsl と同じ引数でマットキャップの UV を出す（比べる相手）
+        static string RefShader(string dir) => $@"Shader ""Hidden/BNLilToonTests/MatCapRef""
+{{
+    SubShader
+    {{
+        Pass
+        {{
+            Tags {{ ""LightMode""=""ForwardBase"" }}
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #include ""UnityCG.cginc""
+{BNLilToon.ReceiverCode(dir, "            ")}
+            struct v2f {{ float4 pos : SV_POSITION; float3 nws : TEXCOORD0; float3 pws : TEXCOORD1; float2 uv1 : TEXCOORD2; }};
+            v2f vert(appdata_full v)
+            {{
+                v2f o;
+                o.pos = UnityObjectToClipPos(v.vertex);
+                o.nws = UnityObjectToWorldNormal(v.normal);
+                o.pws = mul(unity_ObjectToWorld, v.vertex).xyz;
+                o.uv1 = v.texcoord1.xy;
+                return o;
+            }}
+            float4 frag(v2f i) : SV_Target
+            {{
+                float3 N = normalize(i.nws);
+                float3 V = normalize(lilViewDirection(i.pws));
+                float3 headV = normalize(lilHeadDirection(i.pws));
+                float2 uv = lilCalcMatCapUV(i.uv1, N, V, headV, float4(0.8, 0.9, 0.05, -0.1), float2(0.0, 0.0), true, true, 1.0);
+                return float4(uv, 0.0, 1.0);
+            }}
+            ENDCG
+        }}
+    }}
+}}
+";
+
+        static BNGraph EmissionGraph(string name, Func<BNGraph, (BNNodeData, string)> source)
+        {
+            var g = NewGraph(name);
+            g.settings.outlineEnabled = false;
+            var (n, socket) = source(g);
+            var e = AddNode(g, "ShaderNodeEmission");
+            var o = AddNode(g, "ShaderNodeOutputMaterial");
+            Link(g, n, socket, e, "Color");
+            Link(g, e, "Emission", o, "Surface");
+            var st = BNBuild.Compile(g);
+            Check(st.errors.Count == 0, $"{name} をコンパイル: " + string.Join(" / ", st.errors));
+            return g;
+        }
+
+        static void RenderTests()
+        {
+            ShaderUtil.allowAsyncCompilation = false;
+            EditorSettings.asyncShaderCompilation = false;
+            UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
+            var camGo = new GameObject("Cam");
+            var cam = camGo.AddComponent<Camera>();
+            cam.transform.position = new Vector3(0.3f, 0.4f, -2.6f);
+            cam.transform.LookAt(Vector3.zero);
+            cam.fieldOfView = 40f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.clear;
+            cam.renderingPath = RenderingPath.Forward;
+            cam.allowHDR = true;
+            var sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            sphere.transform.rotation = Quaternion.Euler(10f, 35f, 0f);
+            var lightGo = new GameObject("Sun");
+            var sun = lightGo.AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+            sun.intensity = 1f;
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            var sh = new SphericalHarmonicsL2();
+            sh.AddAmbientLight(new Color(0.2f, 0.25f, 0.3f));
+            sh.AddDirectionalLight(new Vector3(0.3f, 1f, 0.2f).normalized, new Color(0.6f, 0.5f, 0.4f), 1f);
+            RenderSettings.ambientProbe = sh;
+
+            // マットキャップUV: lilToon 本体と同じ呼び方の参照シェーダーと比べる
+            var refPath = Folder + "/MatCapRef.shader";
+            File.WriteAllText(refPath, RefShader(BNLilToon.IncludeDir));
+            AssetDatabase.ImportAsset(refPath, ImportAssetOptions.ForceSynchronousImport);
+            var refMat = new Material(AssetDatabase.LoadAssetAtPath<Shader>(refPath));
+            BNNodeData Mat(BNGraph g)
+            {
+                var mc = AddNode(g, "LilToonMatCapUV");
+                mc.SetInput("Scale", "0.8,0.9,0");
+                mc.SetInput("Offset", "0.05,-0.1,0");
+                return mc;
+            }
+            var gUnlinked = EmissionGraph("RenderMatCap", g => (Mat(g), "UV"));
+            var gLinked = EmissionGraph("RenderMatCapLinked", g =>
+            {
+                var mc = Mat(g);
+                var geo = AddNode(g, "ShaderNodeNewGeometry");
+                Link(g, geo, "Normal", mc, "Normal");
+                Link(g, geo, "Incoming", mc, "View");
+                return (mc, "UV");
+            });
+            var tRef = Render(cam, refMat, sphere);
+            var tUn = Render(cam, gUnlinked.material, sphere);
+            var tLn = Render(cam, gLinked.material, sphere);
+            var (d1, cov) = Diff(tRef, tUn);
+            Check(cov > Size * Size / 10 && d1 < 2e-3f, $"マットキャップUV（未接続）が lilToon と同じ値: 差 {d1}, 画素 {cov}");
+            var (d2, _) = Diff(tRef, tLn);
+            Check(d2 < 2e-3f, $"マットキャップUV（ジオメトリの法線・入射をつなぐ）が lilToon と同じ値: 差 {d2}");
+
+            // 環境光（SH）: ポイントライトを足しても値が変わらない（ForwardAdd で SH を二重に足さない）
+            var gSH = EmissionGraph("RenderSH", g => (AddNode(g, "LilToonShadeSH9"), "Color"));
+            var a = Render(cam, gSH.material, sphere);
+            var pointGo = new GameObject("Point");
+            var point = pointGo.AddComponent<Light>();
+            point.type = LightType.Point;
+            point.renderMode = LightRenderMode.ForcePixel;
+            point.range = 6f;
+            point.intensity = 3f;
+            pointGo.transform.position = new Vector3(0.8f, 0.6f, -1.2f);
+            var b = Render(cam, gSH.material, sphere);
+            var (d3, cov3) = Diff(a, b);
+            Check(cov3 > Size * Size / 10 && d3 < 1e-4f, $"ポイントライトで環境光（SH）が二重にならない: 差 {d3}, 画素 {cov3}");
+            // 比べ方が効いているか: ライトの色のノードはポイントライトで変わる（ForwardAdd では L.color）
+            var gLC = EmissionGraph("RenderLightColor", g => (AddNode(g, "LilToonLightColor"), "Color"));
+            point.enabled = false;
+            var c0 = Render(cam, gLC.material, sphere);
+            point.enabled = true;
+            var c1 = Render(cam, gLC.material, sphere);
+            var (d4, _) = Diff(c0, c1);
+            Check(d4 > 1e-2f, $"ライトの色のノードには ForwardAdd のライトが入る: 差 {d4}");
+            UnityEngine.Object.DestroyImmediate(pointGo);
         }
     }
 }
