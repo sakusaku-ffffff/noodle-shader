@@ -72,6 +72,7 @@ Unity -batchmode -quit -projectPath "/path/to/UnityProject" -executeMethod Noodl
 - ベクトル: マッピング、ベクトルカーブ、ノーマルマップ、バンプ、ベクトル演算、ベクトル回転、ベクトル変換、ノーマル、アンタイリングマップ（Blender でよく使われる Untiling 系ノードグループの代わり。つないだ画像テクスチャはセルの境目でもミップが崩れないように読みます）、アンタイリングマップ（回転なし）（回転させずにずらすだけなので、向きのある模様に使えます。「ヘックスタイリング」は六角形のセルの境目をなめらかに混ぜるので、砂・岩・土のような不規則なテクスチャ向けです。「目地合わせ」はずらす量を「1 / 分割数」の倍数にそろえるので、目地が等間隔に並ぶタイルやレンガ向けです）
 - コンバーター: 数式（全 41 演算）、範囲マッピング、クランプ、カラーランプ、Floatカーブ、XYZ合成/分離、カラー合成/分離（RGB/HSV/HSL）、RGBのBW化、黒体
 - Unity 拡張: 時間、ライト情報（方向・色・影・環境光）、シーン深度、平面反射、結果の焼き込み（下の「結果の焼き込み」）
+- lilToon: 影境界、色合成、色調補正、グレー、マットキャップUV、ライト色、ライト方向、SH環境光、UV変形、点滅、lilToon汎用関数（下の「lilToon の関数を使うノード」。lilToon が入っているときだけ）
 - 出力: マテリアル出力、AO出力、アウトライン出力
 - レイアウト: リルート、フレーム
 
@@ -79,6 +80,34 @@ Unity -batchmode -quit -projectPath "/path/to/UnityProject" -executeMethod Noodl
 画像テクスチャは常にインスペクターに出ます。プロパティ名を `_MainTex` にすると VRChat のフォールバックにも使われます。
 
 `Samples/BN_ToonSample` は lilToon のような表現（2 段の影・リムライト・マットキャップ・発光・アウトライン）をノードだけで組んだ例です。
+
+## lilToon の関数を使うノード
+
+プロジェクトに [lilToon](https://github.com/lilxyzw/lilToon) 2.x（VPM 版・unitypackage 版のどちらでも）が入っていると、追加メニューの **lilToon** から lilToon の関数をノードとして使えます。Noodle Shader には lilToon のコードを含めず、生成するシェーダーがプロジェクトの lilToon の include を参照します。動作を確かめたのは lilToon 2.4.1 です。
+
+| ノード | 呼ぶ関数 | 使えるパス |
+| --- | --- | --- |
+| 影境界 | lilTooningScale | すべて（ピクセルシェーダーだけ） |
+| 色合成 | lilBlendColor | すべて |
+| 色調補正 | lilToneCorrection | すべて |
+| グレー | lilGray | すべて |
+| マットキャップUV | lilCalcMatCapUV | すべて |
+| ライト色 | lilGetLightColorDouble | ForwardBase |
+| ライト方向 | lilGetLightDirection | ForwardBase |
+| SH環境光 | lilShadeSH9 | ForwardBase |
+| UV変形 | lilCalcUV | すべて |
+| 点滅 | lilCalcBlink | すべて |
+
+- ベクトルは Blender の座標でつなぎます。法線・視線・頭部方向は Unity の座標に直して渡し、方向の出力は Blender の座標に戻します。未接続なら lilToon 本体と同じ値を使います（マットキャップUV は lilToon と同じ値になることを描画して確かめています）
+- ライト色・ライト方向・SH環境光は、ForwardBase とアウトラインの色でだけ lilToon の関数（メインライト + SH）を呼びます。追加ライトのパスではそのライトの色と方向、影・Meta・アウトラインの幅では 0 になるので、SH が二重に足されません
+- 影境界は `fwidth` を使うので、アウトラインの幅（頂点シェーダー）にはつなげません
+- マットキャップUV・ライトの 3 つ・UV変形・点滅は、焼き込みフレームに入れられません
+- **Tools > Noodle Shader > lilToon関数を解析** で、使える関数の一覧をコンソールに出します。lilToon の関数を読み取って試しにコンパイルした結果は `Library/NoodleShader` に残り、lilToon の版が変わったときだけ調べ直します
+- **Tools > Noodle Shader > lilToon汎用関数ノードを使用** をオンにすると、上の 10 個以外の関数も **lilToon汎用関数** ノードで呼べます。ノードの上で関数を選ぶと、引数名のままのソケットが出ます。座標系は変換しないので、すべて Unity の値として渡ります
+- lilToon を更新すると、lilToon のノードを使っているグラフのシェーダーを自動で作り直します（生成した `.shader` の先頭の `// LilToon:` の行で判定します）。関数の引数が変わったときは、同じ名前の引数をそのまま使い、なくなった引数は警告に出ます
+- lilToon を削除すると、lilToon のノードが赤くなり、コード生成はエラーになります。前に生成したシェーダーは書き換えないので、そのマテリアルはピンクになります（影響するマテリアルはコンソールに出ます）。グラフのノードとつながりは残ります
+- lilToon のノードを使ったグラフやシェーダーを人に渡すときは、受け取る人にも lilToon が要ります
+- lilToon のノードを使うシェーダーは、lilToon の include の分だけコンパイルが長くなります（下の「軽量化ガイド」の測り方で 1〜2 割ほど）。lilToon のノードを使わないグラフの出力は変わりません
 
 ## ワールド向けの機能
 

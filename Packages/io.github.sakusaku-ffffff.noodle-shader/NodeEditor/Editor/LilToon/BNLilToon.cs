@@ -216,9 +216,9 @@ namespace NoodleShader.NodeEditor
 
             try
             {
-                EditorUtility.DisplayProgressBar("Noodle Shader", Ja ? "lilToon の関数を調べています" : "Scanning lilToon functions", 0.1f);
+                EditorUtility.DisplayProgressBar("Noodle Shader", Ja ? "lilToon関数を解析中" : "Scanning lilToon functions", 0.1f);
                 funcs = ScanAll(includeDir);
-                EditorUtility.DisplayProgressBar("Noodle Shader", Ja ? "lilToon の関数を試しにコンパイルしています" : "Trial-compiling lilToon functions", 0.4f);
+                EditorUtility.DisplayProgressBar("Noodle Shader", Ja ? "lilToon関数を試験コンパイル中" : "Trial-compiling lilToon functions", 0.4f);
                 Probe(includeDir, funcs);
                 Directory.CreateDirectory(Path.GetDirectoryName(CachePath));
                 File.WriteAllText(CachePath, JsonUtility.ToJson(new BNLilCache { scannerVersion = ScannerVersion, version = Version, hash = Hash, funcs = funcs }, true));
@@ -396,7 +396,7 @@ namespace NoodleShader.NodeEditor
         }
 
         // ---- メニュー ------------------------------------------------------------------
-        [MenuItem("Tools/Noodle Shader/lilToonの関数を調べる (Scan lilToon Functions)")]
+        [MenuItem("Tools/Noodle Shader/lilToon関数を解析")]
         static void ScanMenu() => Debug.Log(Rescan());
 
         /// 試験コンパイルの結果を捨てて調べ直し、結果の文を返す（メニューとテスト用）

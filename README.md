@@ -16,6 +16,7 @@ A Blender-style shader editor for VRChat avatars and worlds. Unity 2022.3, Built
 | 対象端末 | PC · Android・Quest 非対応 |
 | Blender 取り込み | Blender 4.3 以降 · 5.0.1 で動作確認済み |
 | アバター用ツール | VRChat Avatars SDK と Modular Avatar が必要 |
+| lilToon のノード | [lilToon](https://github.com/lilxyzw/lilToon) 2.x が必要（使う場合のみ） · 2.4.1 で動作確認済み |
 
 ## VCC 導入手順
 
@@ -46,6 +47,7 @@ https://sakusaku-ffffff.github.io/noodle-shader/index.json
 | アバター内蔵ライト | **Tools → Noodle Shader → アバター内蔵ライト** |
 | ワールド | ライトマップ、指向性ライトマップ、Meta パス |
 | Blender 取り込み | [bn_export.py](Packages/io.github.sakusaku-ffffff.noodle-shader/NodeEditor/BlenderExport/bn_export.py) でマテリアルを JSON 出力。Unity で読み込み |
+| lilToon 連携 | プロジェクトの lilToon の関数をノードとして呼び出し。lilToon のコードは同梱しない |
 | ノード計算 | テクスチャ・数式・カラー・ベクトル系は Cycles と同じ計算式。Blender のベイク結果と照合済み |
 
 ## ライセンス・再配布

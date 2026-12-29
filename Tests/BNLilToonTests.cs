@@ -75,7 +75,7 @@ namespace NoodleShader.NodeEditor
                 File.WriteAllText(shaderPath, Previous);
                 AssetDatabase.ImportAsset(shaderPath, ImportAssetOptions.ForceSynchronousImport);
                 var st = BNBuild.Compile(g);
-                Check(st.errors.Any(e => e.Contains("lilToonが見つかりません（2.x が必要）")), "コード生成がエラーになる: " + string.Join(" / ", st.errors));
+                Check(st.errors.Any(e => e.Contains("lilToon 2.x 未検出")), "コード生成がエラーになる: " + string.Join(" / ", st.errors));
                 Check(File.ReadAllText(shaderPath) == Previous, ".shader を書き換えない");
                 Check(g.nodes.Count == 3 && g.links.Count == 2, "ノードとつながりが残る");
                 Check(BNLibrary.Get("LilToonGray") != null && BNLibrary.Get("LilToonMatCapUV") != null, "lilToon がなくてもノードの定義がある");
@@ -293,7 +293,7 @@ float2 lilF(float2 uv,
             Link(g2, e2, "Emission", o2, "Surface");
             Link(g2, ts2, "Fac", ol2, "Width");
             var st2 = BNBuild.Compile(g2);
-            Check(st2.errors.Any(e => e.Contains("このlilToonノードはアウトラインの幅には使えません")), "アウトラインの幅ではエラー: " + string.Join(" / ", st2.errors));
+            Check(st2.errors.Any(e => e.Contains("アウトライン幅に使用不可")), "アウトラインの幅ではエラー: " + string.Join(" / ", st2.errors));
 
             // 付け直し: 保存した形が古い（引数がなくなった）とき、警告を出して今の形に付け直す
             var g3 = NewGraph("LilRebind");
@@ -512,6 +512,7 @@ float2 lilF(float2 uv,
             Check(cov3 > Size * Size / 10 && d3 < 1e-4f, $"ポイントライトで環境光（SH）が二重にならない: 差 {d3}, 画素 {cov3}");
             // 比べ方が効いているか: ライトの色のノードはポイントライトで変わる（ForwardAdd では L.color）
             var gLC = EmissionGraph("RenderLightColor", g => (AddNode(g, "LilToonLightColor"), "Color"));
+            gLC.material.SetFloat("_BN_AddLightMode", 0f);   // 追加ライトを加算で合成（Max だとメインライトの方が明るくて変わらない）
             point.enabled = false;
             var c0 = Render(cam, gLC.material, sphere);
             point.enabled = true;
