@@ -3,103 +3,145 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ listingInfo.Name }} – VCC Listing</title>
+  <title>{{ listingInfo.Name }} – VRChat向けシェーダーエディタ</title>
   <meta name="description" content="{{ listingInfo.Description }}">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="hero">
-    <svg class="hero-noodles" viewBox="0 0 1200 260" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M-20 70 C 220 70, 260 190, 480 190 S 760 60, 980 60 S 1160 150, 1240 150" />
-      <path d="M-20 140 C 180 140, 300 40, 520 40 S 800 200, 1000 200 S 1140 110, 1240 110" />
-      <path d="M-20 210 C 260 210, 340 110, 600 120 S 860 20, 1240 30" />
-      <circle cx="480" cy="190" r="9" /><circle cx="520" cy="40" r="9" /><circle cx="980" cy="60" r="9" /><circle cx="1000" cy="200" r="9" />
-    </svg>
-    <div class="hero-inner">
-      <div class="brand">
-        <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
-          <rect x="4" y="10" width="20" height="16" rx="4" />
-          <rect x="40" y="38" width="20" height="16" rx="4" />
-          <path d="M24 18 C 36 18, 28 46, 40 46" />
-          <circle cx="24" cy="18" r="3.5" /><circle cx="40" cy="46" r="3.5" />
-        </svg>
-        <h1>{{ listingInfo.Name }}</h1>
-      </div>
-      <p class="tagline">Blender風ノードでVRChat用シェーダー作成</p>
-      <p class="tagline-en">{{ listingInfo.Description }}</p>
-
-      <div class="actions">
-        <a class="btn primary" id="addListing" href="vcc://vpm/addRepo?url={{ listingInfo.Url }}">VCCに追加</a>
-        <a class="btn" href="https://github.com/sakusaku-ffffff/noodle-shader" target="_blank" rel="noopener">GitHub</a>
-      </div>
-
-      <div class="url-box">
-        <label for="listingUrl">リスティングURL</label>
-        <div class="url-row">
-          <input id="listingUrl" type="text" readonly value="{{ listingInfo.Url }}">
-          <button class="btn small" id="copyUrl" type="button">コピー</button>
-        </div>
-      </div>
-    </div>
+  <header>
+    <nav aria-label="メイン">
+      <a class="brand" href="./"><img src="favicon.svg" width="36" height="36" alt="">{{ listingInfo.Name }}</a>
+      <a href="https://github.com/sakusaku-ffffff/noodle-shader/blob/main/Packages/io.github.sakusaku-ffffff.noodle-shader/NodeEditor/README_ja.md">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/>
+        </svg>使い方
+      </a>
+      <a href="https://github.com/sakusaku-ffffff/noodle-shader">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="currentColor" stroke="none" d="M12 0a12 12 0 0 0-3.8 23.4c.6.1.82-.26.82-.58v-2.24c-3.34.73-4.04-1.41-4.04-1.41-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.73.08-.73 1.21.09 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.66-.3-5.46-1.33-5.46-5.93 0-1.31.47-2.38 1.24-3.22-.12-.31-.54-1.53.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.65.24 2.87.12 3.18a4.63 4.63 0 0 1 1.24 3.22c0 4.61-2.8 5.62-5.47 5.92.43.37.81 1.1.81 2.22v3.3c0 .32.22.69.83.58A12 12 0 0 0 12 0Z"/>
+        </svg>GitHub
+        <svg class="external" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10 10 2M3 2h7v7"/></svg>
+      </a>
+    </nav>
   </header>
 
   <main>
-    <section>
-      <h2>パッケージ</h2>
-      <div class="packages">
-      {{~ for package in packages ~}}
-        <article class="card">
-          <div class="card-head">
-            <h3>{{ package.DisplayName }}</h3>
-            <span class="badge">v{{ package.Version }}</span>
-          </div>
-          <p class="desc">{{ package.Description }}</p>
-          <dl class="meta">
-            <div><dt>ID</dt><dd><code>{{ package.Name }}</code></dd></div>
-            {{~ if package.License ~}}<div><dt>License</dt><dd>{{ package.License }}</dd></div>{{~ end ~}}
-            <div><dt>Unity</dt><dd>2022.3</dd></div>
-          </dl>
-          <div class="card-actions">
-            <a class="btn primary small" href="vcc://vpm/addRepo?url={{ listingInfo.Url }}">VCCに追加</a>
-            <a class="btn small" href="{{ package.ZipUrl }}">zip取得</a>
-            <a class="btn small ghost" href="https://github.com/sakusaku-ffffff/noodle-shader/releases" target="_blank" rel="noopener">全版</a>
-          </div>
-        </article>
-      {{~ end ~}}
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <div class="meta">
+          {{~ for package in packages ~}}
+          <a class="version" href="https://github.com/sakusaku-ffffff/noodle-shader/releases">v{{ package.Version }}</a>
+          {{~ end ~}}
+          Unity 2022.3 <span>/</span> Built-in RP <span>/</span> PC
+        </div>
+        <h1 id="title">{{ listingInfo.Name }}</h1>
+        <p>Blender風のノードでVRChat向けの<br>シェーダーを作れるUnity拡張です。</p>
+        <div class="actions">
+          <a class="button primary" id="addListing" href="vcc://vpm/addRepo?url={{ listingInfo.Url }}">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+            VCCに追加
+          </a>
+          {{~ for package in packages ~}}
+          <a class="button" href="{{ package.ZipUrl }}">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>
+            ZIPをダウンロード
+          </a>
+          {{~ end ~}}
+        </div>
+        <button id="copyUrl" type="button">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="8" y="8" width="13" height="13" rx="3"/><path d="M4 16q-2 0-2-3V5q0-3 3-3h8q3 0 3 2"/>
+          </svg>
+          <span role="status">リポジトリURLをコピー</span>
+        </button>
       </div>
+
+      <svg class="graph" viewBox="0 0 600 450" aria-hidden="true">
+        <defs>
+          <linearGradient id="ramp">
+            <stop stop-color="#181818"/><stop offset=".28" stop-color="#ff5c16"/>
+            <stop offset=".65" stop-color="#ff9741"/><stop offset="1" stop-color="#fff1d8"/>
+          </linearGradient>
+          <linearGradient id="wire">
+            <stop stop-color="#a78bfa" stop-opacity="0"/><stop offset="1" stop-color="#a78bfa"/>
+          </linearGradient>
+          <linearGradient id="out">
+            <stop stop-color="#ffb651"/><stop offset="1" stop-color="#ffb651" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <g fill="none" stroke-width="3">
+          <path stroke="url(#wire)" d="M-62 290C36 290-68 146 16 146"/>
+          <path stroke="url(#out)" d="M584 327C679 327 525 155 651 155"/>
+          <path stroke="#ff8944" d="M175 114C287 114 108 202 108 320S318 366 410 366"/>
+        </g>
+        <image href="material.webp" x="152" y="46" width="348" height="348"/>
+        <g transform="translate(16 63)">
+          <rect class="node" width="159" height="120" rx="9"/>
+          <path class="divider" d="M0 33h159"/>
+          <path fill="#ff8944" d="M12 14h10l-5 6Z"/>
+          <text class="node-title" x="30" y="22">Noise Texture</text>
+          <text x="124" y="55">Fac</text>
+          <text x="15" y="87">Vector</text>
+          <rect x="15" y="95" width="129" height="17" rx="3" fill="#4a4a4a"/>
+          <text x="22" y="108">Scale</text><text x="105" y="108">5.00</text>
+          <circle cx="159" cy="51" r="6" fill="#ff8944"/>
+          <circle cy="83" r="6" fill="#aa94ff"/>
+        </g>
+        <g transform="translate(410 276)">
+          <rect class="node" width="174" height="109" rx="9"/>
+          <path class="divider" d="M0 33h174"/>
+          <path fill="#ffb651" d="M12 14h10l-5 6Z"/>
+          <text class="node-title" x="30" y="22">Color Ramp</text>
+          <text x="127" y="55">Color</text>
+          <rect x="15" y="63" width="144" height="12" rx="3" fill="url(#ramp)"/>
+          <path fill="#222" stroke="white" d="M24 78v-7l4-5 4 5v7Z"/>
+          <path fill="#ff6b1b" stroke="white" d="M71 78v-7l4-5 4 5v7Z"/>
+          <path fill="#fff1d8" stroke="white" d="M144 78v-7l4-5 4 5v7Z"/>
+          <text x="15" y="95">Fac</text>
+          <circle cy="90" r="6" fill="#ff8944"/>
+          <circle cx="174" cy="51" r="6" fill="#ffcb60"/>
+        </g>
+      </svg>
     </section>
 
-    <section>
-      <h2>導入手順</h2>
-      <ol class="steps">
-        <li><span class="num">1</span><div><b>VCCに追加</b>を押下。ブラウザ確認後、VCCで追加を承認</div></li>
-        <li><span class="num">2</span><div>VCCでプロジェクトを開き、<b>Noodle Shader</b>を追加</div></li>
-        <li><span class="num">3</span><div>Unity Projectで右クリック、<b>作成 &gt; Noodle Shader &gt; ノードマテリアル</b></div></li>
-        <li><span class="num">4</span><div>作成アセットをダブルクリックでノードエディタ起動</div></li>
+    <section class="guide" aria-labelledby="guide">
+      <h2 id="guide">導入手順</h2>
+      <ol>
+        <li>
+          <h3>VCCに追加</h3>
+          <p>「VCCに追加」を押し、VCCでリポジトリの追加を承認します。</p>
+        </li>
+        <li>
+          <h3>プロジェクトに追加</h3>
+          <p>VCCでプロジェクトを開き、Noodle Shaderの「＋」を押します。</p>
+        </li>
+        <li>
+          <h3>Unityでマテリアルを作成</h3>
+          <p>Projectで右クリックし、「作成 › Noodle Shader › ノードマテリアル」を選択。作成したアセットをダブルクリックします。</p>
+        </li>
       </ol>
-      <details class="manual">
-        <summary>手動追加</summary>
-        <p>VCCの<b>Settings &gt; Packages &gt; Add Repository</b>へ上記URLを貼付</p>
+      <details id="manual">
+        <summary>手動で追加する場合</summary>
+        <p>VCCの「Settings › Packages › Add Repository」に次のURLを貼り付けます。</p>
+        <input id="listingUrl" type="text" aria-label="リポジトリURL" value="{{ listingInfo.Url }}" readonly>
       </details>
-    </section>
-
-    <section class="note">
-      <h2>動作環境</h2>
-      <ul>
-        <li>Unity 2022.3 / Built-in RP / PC</li>
-        <li>Android・Quest非対応</li>
-        <li>アバター用ツール利用時、VRChat Avatars SDKとModular Avatarが必要</li>
-      </ul>
+      <details>
+        <summary>動作環境</summary>
+        <p>Unity 2022.3のBuilt-in Render Pipeline（PC）に対応しています。Android・Questは対象外です。</p>
+        <p>アバター用ツールにはVRChat Avatars SDKとModular Avatarが必要です。</p>
+      </details>
     </section>
   </main>
 
   <footer>
-    <p>Noodle Shader · Apache License 2.0 · <a href="https://github.com/sakusaku-ffffff/noodle-shader" target="_blank" rel="noopener">GitHub</a></p>
-    <p class="fine">This is not an official VRChat page. Blender is a registered trademark of the Blender Foundation; this project is not affiliated with or endorsed by it.</p>
+    <div>
+      <span>Noodle Shader</span>
+      <a href="https://github.com/sakusaku-ffffff/noodle-shader/blob/main/LICENSE">Apache License 2.0</a>
+      <a href="https://github.com/sakusaku-ffffff/noodle-shader/releases">すべてのリリース ↗</a>
+    </div>
+    <p>本プロジェクトはVRChatの非公式ツールです。BlenderはBlender Foundationの登録商標であり、本プロジェクトは同財団とは無関係です。</p>
   </footer>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
 </body>
 </html>

@@ -1,28 +1,23 @@
-// Noodle Shader VCC listing page
-const LISTING_URL = "{{ listingInfo.Url }}";
+const field = document.getElementById('listingUrl');
+const copyButton = document.getElementById('copyUrl');
+const statusText = copyButton.querySelector('[role="status"]');
+const label = statusText.textContent;
+let timer;
 
-(() => {
-  const addUrl = `vcc://vpm/addRepo?url=${encodeURIComponent(LISTING_URL)}`;
-  document.querySelectorAll('a[href^="vcc://"]').forEach(a => { a.href = addUrl; });
+document.getElementById('addListing').href =
+  `vcc://vpm/addRepo?url=${encodeURIComponent(field.value)}`;
 
-  const toast = document.getElementById('toast');
-  let timer;
-  const show = (msg) => {
-    toast.textContent = msg;
-    toast.classList.add('show');
-    clearTimeout(timer);
-    timer = setTimeout(() => toast.classList.remove('show'), 1800);
-  };
-
-  const field = document.getElementById('listingUrl');
-  document.getElementById('copyUrl').addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(LISTING_URL);
-    } catch {
-      field.select();
-      document.execCommand('copy');
-    }
-    show('URLをコピー');
-  });
-  field.addEventListener('focus', () => field.select());
-})();
+field.addEventListener('focus', () => field.select());
+copyButton.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(field.value);
+    statusText.textContent = 'URLをコピーしました';
+  } catch {
+    document.getElementById('manual').open = true;
+    field.focus();
+    field.select();
+    statusText.textContent = '選択したURLをコピーしてください';
+  }
+  clearTimeout(timer);
+  timer = setTimeout(() => { statusText.textContent = label; }, 2500);
+});
