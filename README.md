@@ -19,8 +19,6 @@ A Blender-style shader editor for VRChat avatars and worlds. Unity 2022.3, Built
 
 ## VCC 導入手順
 
-BlenderPort 利用時は[移行手順](#blenderport-移行手順)を確認して下さい。
-
 1. [導入ページ](https://sakusaku-ffffff.github.io/noodle-shader/)で **VCCに追加** を選択。VCC でリポジトリ追加を承認。
 2. VCC で対象プロジェクトを開き、**Noodle Shader** を追加。
 3. Unity の **Project** で右クリック。**作成 → Noodle Shader → ノードマテリアル** を選択。
@@ -49,28 +47,6 @@ https://sakusaku-ffffff.github.io/noodle-shader/index.json
 | ワールド | ライトマップ、指向性ライトマップ、Meta パス |
 | Blender 取り込み | [bn_export.py](Packages/io.github.sakusaku-ffffff.noodle-shader/NodeEditor/BlenderExport/bn_export.py) でマテリアルを JSON 出力。Unity で読み込み |
 | ノード計算 | テクスチャ・数式・カラー・ベクトル系は Cycles と同じ計算式。Blender のベイク結果と照合済み |
-
-## BlenderPort 移行手順
-
-`Assets/BlenderPort` は旧版の標準取り込み先です。
-**自作のグラフ・シェーダー・マテリアルは残して下さい。**
-
-1. Unity を終了。
-2. `Assets/BlenderPort` 内で下記項目だけを削除。各項目の `.meta` も削除。
-   - `Editor/`
-   - `NodeEditor/Editor/`
-   - `NodeEditor/Shaders/`
-   - `NodeEditor/BlenderExport/`
-   - `NodeEditor/Samples/`
-   - `LICENSE`
-3. VCC で **Noodle Shader** を追加。Unity を起動。
-
-起動時に旧版のノードシェーダーを自動再構築。インクルードパスも自動更新。グラフが無いシェーダーは直接書き換えます。
-
-| シェーダー | 内部名 |
-| --- | --- |
-| 既存 | `BlenderPort/Nodes/…` を維持 |
-| 新規 | `NoodleShader/Nodes/…` |
 
 ## ライセンス・再配布
 
