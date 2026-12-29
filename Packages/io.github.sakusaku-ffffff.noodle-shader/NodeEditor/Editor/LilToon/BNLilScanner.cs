@@ -124,7 +124,7 @@ namespace NoodleShader.NodeEditor
                 }
                 if (toks.Count != 2) { ok = false; f.ps.Add(new BNLilParam { mod = mod, type = string.Join(" ", toks), name = "?" }); continue; }
                 var type = NormalizeType(toks[0]);
-                if (!ValueTypes.Contains(type)) ok = false;
+                if (!ValueTypes.Contains(type) || toks[1].Contains("[")) ok = false;   // 配列は扱わない
                 f.ps.Add(new BNLilParam { mod = mod, type = type, name = toks[1] });
             }
             f.supported = ok;

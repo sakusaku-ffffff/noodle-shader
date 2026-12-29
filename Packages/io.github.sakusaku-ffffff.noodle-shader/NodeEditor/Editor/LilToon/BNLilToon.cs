@@ -60,7 +60,7 @@ namespace NoodleShader.NodeEditor
     public static class BNLilToon
     {
         /// 解析や試験コンパイルのやり方を変えたら上げる（Library の結果を作り直す）
-        const int ScannerVersion = 1;
+        const int ScannerVersion = 2;
         public const string RequiredVersion = "2.x";
         public const string VerifiedVersion = "2.4.1";
         const string FunctionsFile = "lil_common_functions.hlsl";
@@ -256,33 +256,52 @@ namespace NoodleShader.NodeEditor
         {
             var cands = list.Where(f => f.supported).ToList();
             foreach (var f in cands) f.ok = true;
-            for (int attempt = 0; attempt < 6 && cands.Count > 0; attempt++)
+            // 関数を呼ばずに include だけ通るか
+            var baseErrs = CompileProbe(ProbeSource(dir, new List<BNLilFunc>(), out _), out bool skipped);
+            if (skipped)
             {
-                var src = ProbeSource(dir, cands, out var ranges);
-                var errs = CompileProbe(src, out bool skipped);
-                if (skipped)
-                {
-                    messages.Add(Ja ? "この環境では試験コンパイルができないので、解析の結果だけで登録しました" : "Trial compile unavailable; registered from the scan only");
-                    return;
-                }
-                if (errs.Count == 0) return;
-                var bad = new HashSet<BNLilFunc>();
-                foreach (var (line, msg) in errs)
-                {
-                    var hit = ranges.FirstOrDefault(r => line >= r.Item2 && line <= r.Item3);
-                    if (hit.Item1 != null) { bad.Add(hit.Item1); if (hit.Item1.error.Length == 0) hit.Item1.error = msg; }
-                }
-                if (bad.Count == 0)
-                {
-                    // 呼び出しの行に結び付かないエラー: lilToon の include そのものが通らない
-                    var msg = string.Join(" / ", errs.Take(3).Select(e => e.Item2));
-                    foreach (var f in cands) { f.ok = false; f.error = msg; }
-                    messages.Add((Ja ? "lilToon の include をコンパイルできませんでした: " : "lilToon includes failed to compile: ") + msg);
-                    return;
-                }
-                foreach (var f in bad) f.ok = false;
-                cands = cands.Where(f => !bad.Contains(f)).ToList();
+                messages.Add(Ja ? "この環境では試験コンパイルができないので、解析の結果だけで登録しました" : "Trial compile unavailable; registered from the scan only");
+                return;
             }
+            if (baseErrs.Count > 0)
+            {
+                var msg = string.Join(" / ", baseErrs.Take(3).Select(e => e.Item2));
+                foreach (var f in cands) { f.ok = false; f.error = msg; }
+                messages.Add((Ja ? "lilToon の include をコンパイルできませんでした: " : "lilToon includes failed to compile: ") + msg);
+                return;
+            }
+            foreach (var f in FindBad(dir, cands, 0)) f.ok = false;
+        }
+
+        /// エラーになる関数を探す。エラーの行で分かればそれを外し、分からなければ半分に分けて調べる
+        static HashSet<BNLilFunc> FindBad(string dir, List<BNLilFunc> cands, int depth)
+        {
+            var bad = new HashSet<BNLilFunc>();
+            if (cands.Count == 0) return bad;
+            var errs = CompileProbe(ProbeSource(dir, cands, out var ranges), out _);
+            if (errs.Count == 0) return bad;
+            foreach (var (line, msg) in errs)
+            {
+                var hit = ranges.FirstOrDefault(r => line >= r.Item2 && line <= r.Item3);
+                if (hit.Item1 == null) continue;
+                bad.Add(hit.Item1);
+                if (hit.Item1.error.Length == 0) hit.Item1.error = msg;
+            }
+            if (bad.Count > 0)
+            {
+                bad.UnionWith(FindBad(dir, cands.Where(f => !bad.Contains(f)).ToList(), depth + 1));
+                return bad;
+            }
+            if (cands.Count == 1 || depth > 24)
+            {
+                var msg = string.Join(" / ", errs.Take(2).Select(e => e.Item2));
+                foreach (var f in cands) { bad.Add(f); f.error = msg; }
+                return bad;
+            }
+            int half = cands.Count / 2;
+            bad.UnionWith(FindBad(dir, cands.Take(half).ToList(), depth + 1));
+            bad.UnionWith(FindBad(dir, cands.Skip(half).ToList(), depth + 1));
+            return bad;
         }
 
         /// (関数, 開始行, 終了行) の範囲を返す（行は 1 から）
@@ -306,6 +325,8 @@ namespace NoodleShader.NodeEditor
             foreach (var t in new[] { "float", "float2", "float3", "float4", "uint", "int", "bool" })
                 lines.Add($"float lilprobe_v({t} x) {{ return (float)(x{(t == "float2" || t == "float3" || t == "float4" ? ".x" : "")}); }}");
             lines.Add("float4 lilprobe_vert(float4 v : POSITION) : SV_POSITION { return UnityObjectToClipPos(v); }");
+            // 引数は定数にしない（0 の定数を渡すと、関数の中の割り算などが畳み込まれてエラーになる）
+            lines.Add("float4 lilprobe_in;");
             for (int i = 0; i < cands.Count; i++)
             {
                 var f = cands[i];
@@ -315,7 +336,7 @@ namespace NoodleShader.NodeEditor
                 var args = new List<string>();
                 for (int k = 0; k < f.ps.Count; k++)
                 {
-                    lines.Add($"    {f.ps[k].type} a{k} = ({f.ps[k].type})0;");
+                    lines.Add($"    {f.ps[k].type} a{k} = {ProbeValue(f.ps[k].type)};");
                     args.Add("a" + k);
                 }
                 var call = $"{f.name}({string.Join(", ", args)})";
@@ -333,6 +354,20 @@ namespace NoodleShader.NodeEditor
             lines.Add("ENDCG");
             lines.Add("} } }");
             return string.Join("\n", lines) + "\n";
+        }
+
+        static string ProbeValue(string t)
+        {
+            switch (t)
+            {
+                case "float": return "lilprobe_in.x";
+                case "float2": return "lilprobe_in.xy";
+                case "float3": return "lilprobe_in.xyz";
+                case "float4": return "lilprobe_in";
+                case "bool": return "(lilprobe_in.x > 0.5)";
+                case "uint": return "(uint)lilprobe_in.x";
+                default: return "(int)lilprobe_in.x";
+            }
         }
 
         /// エラーの (行, 文) の一覧。skipped: この環境ではコンパイルできない
