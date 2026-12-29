@@ -1,60 +1,101 @@
 # Noodle Shader
 
-Blender のシェーダーノードと同じ感覚で、Unity 上でノードをつないでマテリアル（シェーダー）を作るエディタ拡張です。
-VRChat 向け（Unity 2022.3 / Built-in レンダーパイプライン / PC）で、アバターにもワールドにも使えます。
+Blender 風のノードでシェーダーを作成する Unity 拡張です。VRChat のアバター・ワールドに対応。
+ノード接続時に `.shader` と `.mat` を自動生成・更新。
 
-A node-based shader editor for Unity that works like Blender's shader nodes.
-Made for VRChat (Unity 2022.3, Built-in Render Pipeline, PC). The UI is in Japanese with English labels.
+A Blender-style shader editor for VRChat avatars and worlds. Unity 2022.3, Built-in Render Pipeline, PC. Japanese UI with English labels.
 
-## できること
-
-- Blender と同じ操作（Shift+A、Ctrl+J、H など）でノードをつなぐと、`.shader` と `.mat` を自動で作って更新します
-- テクスチャ・数式・カラー・ベクトル系のノードは Cycles と同じ計算です（Blender でベイクした結果と照合済み）
-- プリンシプル BSDF、トゥーン BSDF、アウトラインなど、アバター向けの表現にも使えます
-- Blender のマテリアルを JSON に書き出して取り込めます（`NodeEditor/BlenderExport/bn_export.py`）
-- ワールド向けにライトマップ・指向性ライトマップ・Meta パスに対応しています
-
-## 導入（VCC）
-
-1. [リスティングのページ](https://sakusaku-ffffff.github.io/noodle-shader/) を開き、**Add to VCC** を押します
-   （手動で追加する場合は VCC の Settings > Packages > Add Repository に `https://sakusaku-ffffff.github.io/noodle-shader/index.json` を入れます）
-2. VCC でプロジェクトを開き、**Noodle Shader** を追加します
-3. Unity の Project ウィンドウで右クリック → **作成 > Noodle Shader > ノードマテリアル**
-4. できたアセットをダブルクリックするとノードエディタが開きます
-
-VCC を使わない場合は、[Releases](https://github.com/sakusaku-ffffff/noodle-shader/releases) の `.unitypackage` か `.zip` を使ってください。
-
-詳しい使い方・ノード一覧・Blender との違いは [NodeEditor/README_ja.md](Packages/io.github.sakusaku-ffffff.noodle-shader/NodeEditor/README_ja.md) にあります。
+[VCCに追加](https://sakusaku-ffffff.github.io/noodle-shader/) · [操作ガイド・ノード一覧](Packages/io.github.sakusaku-ffffff.noodle-shader/NodeEditor/README_ja.md) · [リリース一覧](https://github.com/sakusaku-ffffff/noodle-shader/releases)
 
 ## 動作環境
 
-- Unity 2022.3（VRChat SDK 3.7 以降が使う版）
-- Built-in レンダーパイプライン、PC（Android / Quest は対象外）
-- Blender からの取り込みを使う場合: Blender 4.3 以降（5.0.1 でテスト）
-- アバター用ツール（**Tools > Noodle Shader > アバター内蔵ライト** など）を使う場合: VRChat Avatars SDK と Modular Avatar
+| 項目 | 対応環境 |
+| --- | --- |
+| Unity | 2022.3 · VRChat SDK 3.7 以降で使用 |
+| 描画方式 | Built-in Render Pipeline |
+| 対象端末 | PC · Android・Quest 非対応 |
+| Blender 取り込み | Blender 4.3 以降 · 5.0.1 で動作確認済み |
+| アバター用ツール | VRChat Avatars SDK と Modular Avatar が必要 |
 
-## 旧版（BlenderPort）からの移行
+## VCC 導入手順
 
-以前 `Assets/BlenderPort` に置いて使っていた場合:
+BlenderPort 利用時は[移行手順](#blenderport-移行手順)を確認して下さい。
 
-1. Unity を閉じて、`Assets/BlenderPort` の中の **ツール本体** だけを消します: `Editor/`、`NodeEditor/Editor/`、`NodeEditor/Shaders/`、`NodeEditor/BlenderExport/`、`NodeEditor/Samples/`、`LICENSE`（とそれぞれの `.meta`）
-   自分で作ったグラフ・シェーダー・マテリアル（取り込み先の初期値は `Assets/BlenderPort` でした）は消さないでください
-2. VCC で Noodle Shader を追加して Unity を開きます
-3. 起動時に古いノードシェーダーが自動で作り直され、インクルードのパスが新しい場所に変わります。グラフのないシェーダーも書き換えます
+1. [導入ページ](https://sakusaku-ffffff.github.io/noodle-shader/)で **VCCに追加** を選択。VCC でリポジトリ追加を承認。
+2. VCC で対象プロジェクトを開き、**Noodle Shader** を追加。
+3. Unity の **Project** で右クリック。**作成 → Noodle Shader → ノードマテリアル** を選択。
+4. 作成したアセットをダブルクリック。ノードエディタが起動。
 
-シェーダーの内部名（`BlenderPort/Nodes/…`）は、既存のものはそのまま残ります。新しく作るものは `NoodleShader/Nodes/…` になります。
+<details>
+<summary>手動追加・直接ダウンロード</summary>
 
-## ライセンス
+**手動追加** — VCC で **Settings → Packages → Add Repository** を選択。下記 URL を貼り付け。
 
-[Apache License 2.0](LICENSE)。`NodeEditor/Shaders` の一部は Cycles（Apache-2.0, Copyright Blender Foundation）からの移植です。詳しくは [NOTICE](NOTICE) を見てください。
+```text
+https://sakusaku-ffffff.github.io/noodle-shader/index.json
+```
 
-このツールで作ったシェーダーは `NodeEditor/Shaders` のファイルを読み込みます。アバターやワールドと一緒にシェーダーを配布するときは、それらのファイルの先頭にある著作権表示を消さずに、LICENSE と NOTICE も同梱してください。作ったマテリアルやテクスチャそのものの権利はあなたのものです。
+**VCC 不使用** — [リリース一覧](https://github.com/sakusaku-ffffff/noodle-shader/releases) から `.unitypackage` または `.zip` をダウンロード。
 
-## 名前について
+</details>
 
-Blender は Blender Foundation の登録商標です。このプロジェクトは Blender Foundation とは関係がなく、公認も受けていません。「Blender」は対応している形式を説明するためだけに使っています。
-Unity は Unity Technologies、VRChat は VRChat Inc. の商標です。
+## 機能一覧
 
-## 開発について
+| 用途 | 機能 |
+| --- | --- |
+| ノード編集 | `Shift+A` で追加、`Ctrl+J` でフレーム化、`H` で折り畳み |
+| アバター | プリンシプル BSDF、トゥーン BSDF、アウトライン |
+| アバター内蔵ライト | **Tools → Noodle Shader → アバター内蔵ライト** |
+| ワールド | ライトマップ、指向性ライトマップ、Meta パス |
+| Blender 取り込み | [bn_export.py](Packages/io.github.sakusaku-ffffff.noodle-shader/NodeEditor/BlenderExport/bn_export.py) でマテリアルを JSON 出力。Unity で読み込み |
+| ノード計算 | テクスチャ・数式・カラー・ベクトル系は Cycles と同じ計算式。Blender のベイク結果と照合済み |
 
-コードの多くは AI（Claude）と一緒に書いています。不具合や要望は [Issues](https://github.com/sakusaku-ffffff/noodle-shader/issues) へどうぞ。
+## BlenderPort 移行手順
+
+`Assets/BlenderPort` は旧版の標準取り込み先です。
+**自作のグラフ・シェーダー・マテリアルは残して下さい。**
+
+1. Unity を終了。
+2. `Assets/BlenderPort` 内で下記項目だけを削除。各項目の `.meta` も削除。
+   - `Editor/`
+   - `NodeEditor/Editor/`
+   - `NodeEditor/Shaders/`
+   - `NodeEditor/BlenderExport/`
+   - `NodeEditor/Samples/`
+   - `LICENSE`
+3. VCC で **Noodle Shader** を追加。Unity を起動。
+
+起動時に旧版のノードシェーダーを自動再構築。インクルードパスも自動更新。グラフが無いシェーダーは直接書き換えます。
+
+| シェーダー | 内部名 |
+| --- | --- |
+| 既存 | `BlenderPort/Nodes/…` を維持 |
+| 新規 | `NoodleShader/Nodes/…` |
+
+## ライセンス・再配布
+
+[Apache License 2.0](LICENSE) · [NOTICE](NOTICE)
+
+`NodeEditor/Shaders` の一部は Cycles から移植。Copyright 2011-2022 Blender Foundation
+
+生成シェーダーは `NodeEditor/Shaders` 内のファイルを参照します。
+
+### アバター・ワールド配布時の注意
+
+シェーダー同梱時は次の 2 点を確認。
+
+- 参照ファイル先頭の著作権表示を残して下さい。
+- `LICENSE` と `NOTICE` を同梱して下さい。
+
+自作マテリアル・テクスチャの権利は制作者に帰属します。
+
+## 商標
+
+Blender は Blender Foundation の登録商標です。名称の使用は対応形式の説明に限定。
+本プロジェクトは同財団と無関係です。同財団の公認も受けていません。
+
+Unity は Unity Technologies の商標です。VRChat は VRChat Inc. の商標です。
+
+## 開発・問い合わせ
+
+コードの多くは Claude と共同開発。不具合報告・機能要望は [Issues](https://github.com/sakusaku-ffffff/noodle-shader/issues) へ。
