@@ -973,7 +973,7 @@ namespace NoodleShader.NodeEditor
         Texture2D indent;
 
         static readonly BNCategory[] Order = { BNCategory.Input, BNCategory.Shader, BNCategory.Texture, BNCategory.Color, BNCategory.Vector,
-                                               BNCategory.Converter, BNCategory.Unity, BNCategory.Output, BNCategory.Layout };
+                                               BNCategory.Converter, BNCategory.Unity, BNCategory.LilToon, BNCategory.Output, BNCategory.Layout };
 
         public static string CategoryLabel(BNCategory c)
         {
@@ -988,6 +988,7 @@ namespace NoodleShader.NodeEditor
                 case BNCategory.Converter: return ja ? "コンバーター" : "Converter";
                 case BNCategory.Unity: return ja ? "Unity 拡張" : "Unity";
                 case BNCategory.Output: return ja ? "出力" : "Output";
+                case BNCategory.LilToon: return "lilToon";
                 default: return ja ? "レイアウト" : "Layout";
             }
         }

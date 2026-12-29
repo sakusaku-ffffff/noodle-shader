@@ -6,7 +6,7 @@ using System.Linq;
 namespace NoodleShader.NodeEditor
 {
     public enum BNType { Float, Vector, Color, Shader }
-    public enum BNCategory { Input, Shader, Texture, Color, Vector, Converter, Output, Layout, Unity }
+    public enum BNCategory { Input, Shader, Texture, Color, Vector, Converter, Output, Layout, Unity, LilToon }
     public enum BNPropKind { Enum, Bool, Int, Float, String }
 
     public class BNSocketDef
@@ -261,7 +261,11 @@ namespace NoodleShader.NodeEditor
             BuildOutput();
             ApplySpec();
             BNEmitters.Attach(defs);
+            BNLilNodes.Register();   // lilToon の関数を呼ぶノード（LilToon/BNLilNodes.cs）
         }
+
+        /// ほかのファイルで作ったノード定義を登録する（lilToon のノードなど）
+        internal static void RegisterExternal(BNNodeDef d) => defs[d.type] = d;
 
         // Blender から抽出した表示名・日本語訳・列挙の並びを反映する
         static void ApplySpec()

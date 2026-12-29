@@ -35,6 +35,7 @@ namespace NoodleShader.NodeEditor
                 case BNCategory.Converter: return new Color32(0x24, 0x62, 0x83, 0xFF);
                 case BNCategory.Output: return new Color32(0x4D, 0x00, 0x17, 0xFF);
                 case BNCategory.Unity: return new Color32(0x5A, 0x3C, 0x83, 0xFF);
+                case BNCategory.LilToon: return new Color32(0x8A, 0x3C, 0x6A, 0xFF);
                 default: return new Color32(0x4A, 0x4A, 0x4A, 0xFF);
             }
         }
@@ -170,6 +171,7 @@ namespace NoodleShader.NodeEditor
             }
             title = string.IsNullOrEmpty(data.label) ? def.Label(Ja) : data.label;
             titleContainer.style.backgroundColor = BNColors.Header(def.cat);
+            BNLilNodes.Decorate(this);   // lilToon がないときは赤くする
             style.width = def.width;
             if (def.special == "reroute") AddToClassList("bn-reroute");
 

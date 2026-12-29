@@ -166,6 +166,8 @@ namespace NoodleShader.NodeEditor
                                 : $"{label}: depends on view / position / lights / vertices (only UV, UV Map, Value and Color inputs can be baked)");
             else if (Denied.Contains(n.type))
                 a.errors.Add(ja ? $"{label}: 法線や座標の変換を使うので焼き込めません" : $"{label}: uses normals or space transforms, which cannot be baked");
+            else if (BNLilNodes.IsLil(n.type) && BNLilNodes.BakeBlocker(n) is string lilWhy)
+                a.errors.Add($"{label}: {lilWhy}");
 
             switch (n.type)
             {

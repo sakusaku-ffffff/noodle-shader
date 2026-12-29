@@ -665,6 +665,8 @@ namespace NoodleShader.NodeEditor
             sb.AppendLine(BNBuild.PathHeader + graphPath);
             sb.AppendLine(BNBuild.GuidHeader + AssetDatabase.AssetPathToGUID(graphPath));
             sb.AppendLine(BNBuild.LibVersionHeader + LibraryVersion);
+            bool lil = ctx.HasFeature("LIL");
+            if (lil) sb.AppendLine(BNLilNodes.Header + BNLilToon.Stamp);
             sb.AppendLine($"Shader \"{shaderName}\"");
             sb.AppendLine("{");
             sb.AppendLine("    Properties");
@@ -791,6 +793,13 @@ namespace NoodleShader.NodeEditor
             foreach (var line in ctx.uniforms.ToString().Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries))
                 sb.AppendLine("        " + line.TrimEnd('\r'));
             sb.AppendLine();
+            // lilToon のノードを使ったときだけ、lilToon の include の受け口を足す。
+            // ノードの変数の後ろに置き、lilToon 側の変数で $Globals の並びがずれないようにする（使わないグラフの出力は変わらない）
+            if (lil)
+            {
+                sb.Append(BNLilToon.ReceiverCode(BNLilToon.IncludeDir, "        "));
+                sb.AppendLine();
+            }
             sb.AppendLine("        float4 BN_EvalSurface(BNInput IN, BNLightCtx L)");
             sb.AppendLine("        {");
             AppendBody(sb, surf.Body);
