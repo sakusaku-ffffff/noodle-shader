@@ -48,6 +48,7 @@ https://sakusaku-ffffff.github.io/noodle-shader/index.json
 | ワールド | ライトマップ、指向性ライトマップ、Meta パス |
 | Blender 取り込み | [bn_export.py](Packages/io.github.sakusaku-ffffff.noodle-shader/NodeEditor/BlenderExport/bn_export.py) でマテリアルを JSON 出力。Unity で読み込み |
 | lilToon 連携 | プロジェクトの lilToon の関数をノードとして呼び出し。lilToon のコードは同梱しない |
+| lilToon 変換 | 既存の lilToon マテリアルをノードマテリアルに変換。**Tools → Noodle Shader → lilToonマテリアルを変換** |
 | ノード計算 | テクスチャ・数式・カラー・ベクトル系は Cycles と同じ計算式。Blender のベイク結果と照合済み |
 
 ## ライセンス・再配布

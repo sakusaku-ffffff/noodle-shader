@@ -39,7 +39,8 @@ namespace NoodleShader.NodeEditor
         class Entry
         {
             public string type, fn, en, ja, ret, sig;
-            public string bake;      // 焼き込めない理由（null なら焼ける）
+            public Func<string> bake;   // 焼き込めない理由（null なら焼ける）。言語を切り替えても合うように、使うときに作る
+            public string call;      // 関数を直接呼ばず、受け口（BNLilToon.ReceiverCode）の関数を通すときの呼び出し
             public bool basePass;    // ForwardBase（とアウトラインの色）だけで関数を呼び、ほかのパスは L の値を使う
             public BNNodeDef def;
             public readonly Dictionary<string, string> args = new Dictionary<string, string>();       // 引数名 → 式のひな形
@@ -134,7 +135,7 @@ namespace NoodleShader.NodeEditor
             e = Add("LilToonMatCapUV", "lilCalcMatCapUV", "MatCap UV", "マットキャップUV", "float2",
                     "float2 uv1,float3 normalWS,float3 viewDirection,float3 headDirection,float4 matcap_ST,float2 matcapBlendUV1,bool zRotCancel,bool matcapPerspective,float matcapVRParallaxStrength",
                     190f);
-            e.bake = Ja ? "視線依存。焼き込み不可" : "depends on the view direction, which cannot be baked";
+            e.bake = () => Ja ? "視線依存。焼き込み不可" : "depends on the view direction, which cannot be baked";
             e.def.Bool("z_rot_cancel", "Cancel Z Rotation", true).Bool("perspective", "Perspective", true);
             e.def.Prop("z_rot_cancel").ja = "Z回転打ち消し";
             e.def.Prop("perspective").ja = "透視投影対応";
@@ -164,26 +165,28 @@ namespace NoodleShader.NodeEditor
             // ライトの色
             e = Add("LilToonLightColor", "lilGetLightColorDouble", "Light Color", "ライト色", "void",
                     "out float3 lightColor,out float3 indLightColor");
+            e.call = "bn_lil_light_color(IN.Pu, {o:lightColor}, {o:indLightColor})";
             e.basePass = true;
-            e.bake = Ja ? "ライト依存。焼き込み不可" : "depends on lights, which cannot be baked";
+            e.bake = () => Ja ? "ライト依存。焼き込み不可" : "depends on lights, which cannot be baked";
             Out(e, "Color", BNType.Color, "Color", "ライト色", "float4({o:lightColor}, 1.0)", "float4(L.color, 1.0)", "float4(0.0, 0.0, 0.0, 1.0)");
             Out(e, "Indirect", BNType.Color, "Indirect", "間接光色", "float4({o:indLightColor}, 1.0)", "float4(0.0, 0.0, 0.0, 1.0)", "float4(0.0, 0.0, 0.0, 1.0)");
 
             // ライトの向き
             e = Add("LilToonLightDirection", "lilGetLightDirection", "Light Direction", "ライト方向", "float3", "float4 lightDirectionOverride");
             e.basePass = true;
-            e.bake = Ja ? "ライト依存。焼き込み不可" : "depends on lights, which cannot be baked";
+            e.bake = () => Ja ? "ライト依存。焼き込み不可" : "depends on lights, which cannot be baked";
             e.def.Bool("object_space", "Object Space", false);
             e.def.Prop("object_space").ja = "オブジェクト空間";
             // lilToon の初期値 (0.001, 0.002, 0.001) を Blender の座標で
             e.def.In("Override", BNType.Vector, V(-0.001f, -0.001f, 0.002f), "Override", "方向上書き");
             e.args["lightDirectionOverride"] = "float4(bn_b2u({v:Override}), {p:object_space})";
+            e.call = "bn_lil_light_dir(float4(bn_b2u({v:Override}), {p:object_space}), IN.Pu)";
             Out(e, "Direction", BNType.Vector, "Direction", "方向", "bn_u2b({r})", "bn_u2b(L.dirU)", "float3(0.0, 0.0, 1.0)");
 
             // 環境光（SH）
             e = Add("LilToonShadeSH9", "lilShadeSH9", "Ambient (SH)", "SH環境光", "float3", "float3 normalWS");
             e.basePass = true;
-            e.bake = Ja ? "ライト依存。焼き込み不可" : "depends on lights, which cannot be baked";
+            e.bake = () => Ja ? "ライト依存。焼き込み不可" : "depends on lights, which cannot be baked";
             e.def.In("Normal", BNType.Vector, null, "Normal", "ノーマル", implicitDefault: Hidden);
             e.implicitU["Normal"] = "IN.Nu";
             e.args["normalWS"] = "{wn:Normal}";
@@ -191,7 +194,7 @@ namespace NoodleShader.NodeEditor
 
             // UVの変形
             e = Add("LilToonCalcUV", "lilCalcUV", "UV Transform", "UV変形", "float2", "float2 uv,float4 uv_st,float4 uv_sr", 170f);
-            e.bake = Ja ? "時間依存。焼き込み不可" : "changes over time, which cannot be baked";
+            e.bake = () => Ja ? "時間依存。焼き込み不可" : "changes over time, which cannot be baked";
             e.def.In("UV", BNType.Vector, null, "UV", "UV", implicitDefault: Hidden)
                  .In("Scale", BNType.Vector, V(1f, 1f, 0f), "Scale", "拡大")
                  .In("Offset", BNType.Vector, V(0f, 0f, 0f), "Offset", "位置")
@@ -206,7 +209,7 @@ namespace NoodleShader.NodeEditor
 
             // 点滅
             e = Add("LilToonBlink", "lilCalcBlink", "Blink", "点滅", "float", "float4 blink", 150f);
-            e.bake = Ja ? "時間依存。焼き込み不可" : "changes over time, which cannot be baked";
+            e.bake = () => Ja ? "時間依存。焼き込み不可" : "changes over time, which cannot be baked";
             e.def.props.Add(new BNPropDef { id = "mode", en = "Type", ja = "種類", kind = BNPropKind.Enum, def = "0",
                 items = { E("0", "Smooth", "滑らか"), E("1", "On / Off", "オンオフ") } });
             e.def.In("Strength", BNType.Float, F(1f), "Strength", "強さ", 0, 1, true)
@@ -243,7 +246,7 @@ namespace NoodleShader.NodeEditor
                     case "c": return f.InC(id);
                     case "p": return f.Prop(id);
                     case "b": return f.Prop(id) == "1" ? "true" : "false";
-                    case "o": return outVars != null && outVars.TryGetValue(id, out var o) ? o : "0.0";
+                    case "o": return outVars != null && outVars.TryGetValue(id, out var o) ? o : $"({e.SigParams.First(x => x.name == id).type})0";
                     case "uv": return f.Linked(id) ? $"({f.InV(id)}).xy" : e.implicitU[id];
                     case "w": return f.Linked(id) ? $"bn_b2u({f.InV(id)})" : e.implicitU[id];
                     case "wn": return f.Linked(id) ? $"bn_safe_normalize(bn_b2u({f.InV(id)}))" : e.implicitU[id];
@@ -258,13 +261,13 @@ namespace NoodleShader.NodeEditor
         }
 
         /// 名前と引数名で、いまの lilToon の関数を選ぶ（保存した形 → 対応表の形 → 名前の一致が多いもの）
-        static BNLilFunc Resolve(string fn, string stored, string manifestSig, List<(string type, string name)> want)
+        static BNLilFunc Resolve(string fn, string ret, string stored, string manifestSig, List<(string type, string name)> want)
         {
             BNLilFunc best = null;
             int bestScore = 0;
             foreach (var c in BNLilToon.Overloads(fn))
             {
-                if (!c.supported) continue;
+                if (!c.supported || c.ret != ret) continue;   // 戻り値の型が違うと、出力の式が合わない
                 int s;
                 if (!string.IsNullOrEmpty(stored) && c.Sig == stored) s = 100000;
                 else if (c.Sig == manifestSig) s = 90000;
@@ -304,7 +307,7 @@ namespace NoodleShader.NodeEditor
                 return;
             }
             var stored = n.GetProp("lil_sig", "");
-            var fn = Resolve(e.fn, stored, e.sig, e.SigParams);
+            var fn = Resolve(e.fn, e.ret, stored, e.sig, e.SigParams);
             if (fn == null)
             {
                 f.Error(Ja ? $"{label} ({n.id}): lilToon {BNLilToon.Version} に {e.fn} 無し"
@@ -363,7 +366,7 @@ namespace NoodleShader.NodeEditor
                 }
                 else args.Add(expr);
             }
-            string callExpr = $"{fn.name}({string.Join(", ", args)})";
+            string callExpr = e.call != null && call ? Expand(e.call, f, e, null, outVars) : $"{fn.name}({string.Join(", ", args)})";
 
             if (!e.basePass)
             {
@@ -487,10 +490,12 @@ namespace NoodleShader.NodeEditor
 
         static string PickOf(BNNodeData n)
         {
-            var v = n.GetProp(PickProp, generic?.Prop(PickProp)?.def ?? "");
-            if (string.IsNullOrEmpty(v) && n.GetProp("lil_fn", "") != "")
-                v = n.GetProp("lil_ret", "float") + " " + n.GetProp("lil_fn", "") + "|" + n.GetProp("lil_sig", "");
-            return v;
+            var v = n.GetProp(PickProp, "");
+            if (!string.IsNullOrEmpty(v)) return v;
+            // 選び直していないノードは、前に呼んだ関数を使う（一覧の先頭は lilToon の版で変わるので、初期値より優先する）
+            if (n.GetProp("lil_fn", "") != "")
+                return n.GetProp("lil_ret", "float") + " " + n.GetProp("lil_fn", "") + "|" + n.GetProp("lil_sig", "");
+            return generic?.Prop(PickProp)?.def ?? "";
         }
 
         static GMap GenericMap(BNNodeData n)
@@ -629,7 +634,7 @@ namespace NoodleShader.NodeEditor
         {
             if (n.type == GenericType) return Ja ? "汎用ノード焼き込み不可" : "the generic lilToon node cannot be baked";
             if (!byType.TryGetValue(n.type, out var e)) return null;
-            if (e.bake != null) return e.bake;
+            if (e.bake != null) return e.bake();
             if (BNLilToon.Installed && BNLilToon.Overloads(e.fn).Any(x => x.time))
                 return Ja ? "時間依存。焼き込み不可" : "changes over time, which cannot be baked";
             return null;

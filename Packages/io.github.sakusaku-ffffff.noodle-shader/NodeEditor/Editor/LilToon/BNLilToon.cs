@@ -60,13 +60,14 @@ namespace NoodleShader.NodeEditor
     public static class BNLilToon
     {
         /// 解析や試験コンパイルのやり方を変えたら上げる（Library の結果を作り直す）
-        const int ScannerVersion = 2;
+        const int ScannerVersion = 3;
         public const string RequiredVersion = "2.x";
         public const string VerifiedVersion = "2.4.1";
         const string FunctionsFile = "lil_common_functions.hlsl";
         const string MacroFile = "lil_common_macro.hlsl";
         const string PipelineFile = "lil_pipeline_brp.hlsl";
         const string ThirdPartyFile = "lil_common_functions_thirdparty.hlsl";
+        const string OpenLitFile = "openlit_core.hlsl";
 
         static bool detected;
         static string includeDir;       // Assets / Packages からのパス
@@ -151,7 +152,7 @@ namespace NoodleShader.NodeEditor
             using (var sha = SHA1.Create())
             {
                 var sb = new StringBuilder();
-                foreach (var f in new[] { PipelineFile, MacroFile, FunctionsFile, ThirdPartyFile })
+                foreach (var f in new[] { PipelineFile, MacroFile, FunctionsFile, ThirdPartyFile, OpenLitFile })
                 {
                     var p = Full(dir + "/" + f);
                     sb.Append(f).Append('\n');
@@ -180,7 +181,31 @@ namespace NoodleShader.NodeEditor
             L("#define lil_sampler_trilinear_clamp lil_sampler_linear_clamp");
             L("#define lil_sampler_linear_repeat lil_sampler_trilinear_repeat");
             L($"#include \"{dir}/{FunctionsFile}\"");
+            // メインライト + SH。Built-in RP の lilToon は lil_common_functions.hlsl の lilGetLightColorDouble ではなく
+            // OpenLit の ComputeLights で色と向きを決めている（LIL_CALC_MAINLIGHT）。2 つは式が違うので、本体と同じほうを呼ぶ
+            L("void bn_lil_lights(float4 ov, float3 Pu, out float3 dir, out float3 col, out float3 ind)");
+            L("{");
+            int openLit = OpenLitKind(dir);
+            if (openLit > 0) L($"    ComputeLights(dir, col, ind, ov{(openLit == 2 ? ", Pu" : "")});");
+            else
+            {
+                L("    lilGetLightColorDouble(col, ind);");
+                L("    dir = lilGetLightDirection(ov);");
+            }
+            L("}");
+            L("void bn_lil_light_color(float3 Pu, out float3 col, out float3 ind) { float3 dir; bn_lil_lights(float4(0.001, 0.002, 0.001, 0.0), Pu, dir, col, ind); }");
+            L("float3 bn_lil_light_dir(float4 ov, float3 Pu) { float3 dir, col, ind; bn_lil_lights(ov, Pu, dir, col, ind); return dir; }");
             return sb.ToString();
+        }
+
+        /// lilToon の include に入っている OpenLit の ComputeLights の形。0 = 無い、1 = 位置を取らない、2 = 位置を取る
+        static int OpenLitKind(string dir)
+        {
+            var p = Full(dir + "/" + OpenLitFile);
+            if (!File.Exists(p) || !File.ReadAllText(Full(dir + "/" + PipelineFile)).Contains(OpenLitFile)) return 0;
+            const string head = @"void\s+ComputeLights\(\s*out float3 \w+,\s*out float3 \w+,\s*out float3 \w+,\s*float4 \w+";
+            var text = File.ReadAllText(p);
+            return Regex.IsMatch(text, head + @",\s*float3 \w+\s*\)") ? 2 : Regex.IsMatch(text, head + @"\s*\)") ? 1 : 0;
         }
 
         // ---- 一覧（解析 + 試験コンパイル。版ごとに 1 回） ---------------------------------------
@@ -219,7 +244,8 @@ namespace NoodleShader.NodeEditor
                 EditorUtility.DisplayProgressBar("Noodle Shader", Ja ? "lilToon関数を解析中" : "Scanning lilToon functions", 0.1f);
                 funcs = ScanAll(includeDir);
                 EditorUtility.DisplayProgressBar("Noodle Shader", Ja ? "lilToon関数を試験コンパイル中" : "Trial-compiling lilToon functions", 0.4f);
-                Probe(includeDir, funcs);
+                // 試験コンパイルができなかった結果は残さない（残すと、直ったあとも使えないままになる）
+                if (!Probe(includeDir, funcs)) return;
                 Directory.CreateDirectory(Path.GetDirectoryName(CachePath));
                 File.WriteAllText(CachePath, JsonUtility.ToJson(new BNLilCache { scannerVersion = ScannerVersion, version = Version, hash = Hash, funcs = funcs }, true));
             }
@@ -251,8 +277,9 @@ namespace NoodleShader.NodeEditor
         }
 
         // ---- 試験コンパイル ---------------------------------------------------------------
-        /// 解析した関数を全部呼ぶ小さなシェーダーをメモリ上で作ってコンパイルし、エラーになった関数を外す
-        static void Probe(string dir, List<BNLilFunc> list)
+        /// 解析した関数を全部呼ぶ小さなシェーダーをメモリ上で作ってコンパイルし、エラーになった関数を外す。
+        /// 関数ごとの合否が分かったら true（Library に残してよい結果）
+        static bool Probe(string dir, List<BNLilFunc> list)
         {
             var cands = list.Where(f => f.supported).ToList();
             foreach (var f in cands) f.ok = true;
@@ -261,16 +288,17 @@ namespace NoodleShader.NodeEditor
             if (skipped)
             {
                 messages.Add(Ja ? "この環境では試験コンパイルができないので、解析の結果だけで登録しました" : "Trial compile unavailable; registered from the scan only");
-                return;
+                return false;
             }
             if (baseErrs.Count > 0)
             {
                 var msg = string.Join(" / ", baseErrs.Take(3).Select(e => e.Item2));
                 foreach (var f in cands) { f.ok = false; f.error = msg; }
                 messages.Add((Ja ? "lilToon の include をコンパイルできませんでした: " : "lilToon includes failed to compile: ") + msg);
-                return;
+                return false;
             }
             foreach (var f in FindBad(dir, cands, 0)) f.ok = false;
+            return true;
         }
 
         /// エラーになる関数を探す。エラーの行で分かればそれを外し、分からなければ半分に分けて調べる
@@ -370,7 +398,10 @@ namespace NoodleShader.NodeEditor
             }
         }
 
-        /// エラーの (行, 文) の一覧。skipped: この環境ではコンパイルできない
+        static bool IsInclude(string file) => !string.IsNullOrEmpty(file) &&
+            (file.EndsWith(".hlsl", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".cginc", StringComparison.OrdinalIgnoreCase));
+
+        /// エラーの (行, 文) の一覧。include の中のエラーは行を -1 にする（試験用シェーダーの行ではない）。skipped: この環境ではコンパイルできない
         static List<(int, string)> CompileProbe(string src, out bool skipped)
         {
             skipped = false;
@@ -383,7 +414,7 @@ namespace NoodleShader.NodeEditor
                 var pass = data.GetSerializedSubshader(0).GetPass(0);
                 var info = pass.CompileVariant(ShaderType.Fragment, new string[0], ShaderCompilerPlatform.D3D, BuildTarget.StandaloneWindows64);
                 foreach (var m in info.Messages)
-                    if (m.severity == ShaderCompilerMessageSeverity.Error) errs.Add((m.line, m.message));
+                    if (m.severity == ShaderCompilerMessageSeverity.Error) errs.Add((IsInclude(m.file) ? -1 : m.line, m.message));
                 if (!info.Success && errs.Count == 0) errs.Add((-1, "compile failed"));
             }
             catch (Exception e)

@@ -50,7 +50,9 @@ namespace NoodleShader.NodeEditor
                 ManifestTests();
                 GraphTests();
                 GenericTests();
+                BakeTests();
                 RenderTests();
+                ConvertTests();
             }
             catch (Exception e) { Check(false, "例外 " + e); }
             End();
@@ -276,7 +278,7 @@ float2 lilF(float2 uv,
                 var code = File.ReadAllText(AssetDatabase.GetAssetPath(g.shader));
                 Check(code.Contains(BNLilNodes.Header + BNLilToon.Stamp), "先頭に // LilToon: 版 ハッシュ");
                 Check(code.Contains("lil_common_functions.hlsl") && !code.Contains("lil_common_input.hlsl"), "受け口は functions を読み、input は読まない");
-                Check(code.Contains("BN_PASSID_ADD") && code.Contains("lilGetLightColorDouble("), "ライトはパスで分ける");
+                Check(code.Contains("BN_PASSID_ADD") && code.Contains("bn_lil_light_color("), "ライトはパスで分ける");
                 Check(code.Contains("bn_b2u("), "つながったベクトルは Unity の座標に直す");
                 foreach (var t in Manifest) Check(g.nodes.First(n => n.type == t).GetProp("lil_sig", "") != "", "lil_sig を覚える: " + t);
                 var errs = CompilePasses(g.shader);
@@ -320,7 +322,104 @@ float2 lilF(float2 uv,
             Link(g4, e4, "Emission", o4, "Surface");
             var code4 = BNShaderGen.Generate(g4, "Test/Plain", BNBuild.IncludeDir()).code;
             Check(!code4.Contains("lil") && !code4.Contains(BNLilNodes.Header), "lilToon を使わないグラフには何も足さない");
+
+            // つながっていない lilToon のノードがあるだけでも // LilToon: の行を書く（無いと起動のたびに作り直してしまう）
+            AddNode(g4, "LilToonGray");
+            var code5 = BNShaderGen.Generate(g4, "Test/Unlinked", BNBuild.IncludeDir()).code;
+            Check(code5.Contains(BNLilNodes.Header + BNLilToon.Stamp), "つながっていないノードがあるグラフにも // LilToon: の行");
             AssetDatabase.SaveAssets();
+        }
+
+        /// lilToon のノードが入ったフレームを焼き込む
+        static void BakeTests()
+        {
+            var g = NewGraph("LilBake");
+            var tex = AddNode(g, "ShaderNodeTexCoord");
+            var bc = AddNode(g, "LilToonBlendColor");
+            var emi = AddNode(g, "ShaderNodeEmission");
+            var output = AddNode(g, "ShaderNodeOutputMaterial");
+            Link(g, tex, "UV", bc, "Base");
+            Link(g, bc, "Color", emi, "Color");
+            Link(g, emi, "Emission", output, "Surface");
+            var frame = new BNFrameData { id = g.NewId(), label = "Bake", bake = true, bakeResolution = 64, nodes = new List<string> { tex.id, bc.id } };
+            g.frames.Add(frame);
+            BNBuild.Compile(g);
+            var messages = new List<string>();
+            Check(BNFrameBake.Bake(g, frame, messages), "lilToon のノードを焼き込む: " + string.Join(" / ", messages));
+            Check(BNFrameBake.GetState(g, frame, out var detail) == BNFrameBake.State.Ready, "焼き込みが最新になる: " + detail);
+            BNBuild.Compile(g);
+            Check(File.ReadAllText(AssetDatabase.GetAssetPath(g.shader)).Contains(BNLilNodes.Header + BNLilToon.Stamp), "焼き込んだグラフにも // LilToon: の行");
+        }
+
+        /// 既存の lilToon マテリアルを変換して、元のマテリアルと同じ絵になるか比べる
+        static void ConvertTests()
+        {
+            UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
+            var cam = new GameObject("Cam").AddComponent<Camera>();
+            cam.transform.position = new Vector3(0.3f, 0.4f, -2.6f);
+            cam.transform.LookAt(Vector3.zero);
+            cam.fieldOfView = 40f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.clear;
+            cam.renderingPath = RenderingPath.Forward;
+            cam.allowHDR = true;
+            var sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            var sun = new GameObject("Sun").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+            sun.intensity = 0.6f;
+
+            var tex = new Texture2D(64, 64, TextureFormat.RGBA32, false);
+            for (int y = 0; y < 64; y++)
+                for (int x = 0; x < 64; x++)
+                    tex.SetPixel(x, y, new Color(0.5f + 0.4f * Mathf.Sin(x * 0.2f), 0.5f + 0.4f * Mathf.Sin(y * 0.15f), 0.6f, 0.5f + 0.5f * Mathf.Sin((x + y) * 0.1f)));
+            tex.Apply();
+            AssetDatabase.CreateAsset(tex, Folder + "/ConvertTex.asset");
+
+            void Case(string name, string shader, Action<Material> setup)
+            {
+                var sh = Shader.Find(shader);
+                Check(sh != null, "lilToon のシェーダーがある: " + shader);
+                if (sh == null) return;
+                var src = new Material(sh) { name = name };
+                src.SetTexture("_MainTex", tex);
+                setup(src);
+                AssetDatabase.CreateAsset(src, $"{Folder}/{name}.mat");
+                Check(BNLilConvert.IsLilToon(src), name + ": lilToon と判定する");
+                var before = EditorJsonUtility.ToJson(src);
+                var r = BNLilConvert.Convert(src);
+                Check(r.error == null && r.Converted != null, $"{name}: 変換できる {r.error}");
+                Check(EditorJsonUtility.ToJson(src) == before, name + ": 元のマテリアルを変えない");
+                foreach (var w in r.warnings) W("  warning: " + w);
+                if (r.Converted == null) return;
+                var errs = CompilePasses(r.Converted.shader);
+                Check(errs.Count == 0, name + ": 全パスがコンパイルできる " + string.Join(" | ", errs));
+                var (d, cov) = Diff(Render(cam, src, sphere), Render(cam, r.Converted, sphere));
+                Check(cov > Size * Size / 20 && d < 0.03f, $"{name}: 元のマテリアルと同じ絵 差 {d}, 画素 {cov}");
+            }
+
+            Case("ConvDefault", "lilToon", m => { });
+            Case("ConvShadow", "lilToon", m =>
+            {
+                m.SetFloat("_UseShadow", 1f);
+                m.SetFloat("_ShadowEnvStrength", 0.3f);
+                m.SetColor("_Color", new Color(0.9f, 0.7f, 0.6f, 1f));
+            });
+            Case("ConvEffects", "lilToon", m =>
+            {
+                m.SetFloat("_UseShadow", 1f);
+                m.SetFloat("_UseReflection", 1f);
+                m.SetFloat("_UseMatCap", 1f);
+                m.SetTexture("_MatCapTex", tex);
+                m.SetFloat("_UseRim", 1f);
+                m.SetFloat("_UseEmission", 1f);
+                m.SetColor("_EmissionColor", new Color(0.4f, 0.2f, 0.1f, 1f));
+            });
+            Case("ConvTransparent", "Hidden/lilToonTransparent", m =>
+            {
+                m.SetFloat("_Cutoff", 0.001f);
+                m.SetFloat("_UseRim", 1f);
+            });
         }
 
         static void GenericTests()

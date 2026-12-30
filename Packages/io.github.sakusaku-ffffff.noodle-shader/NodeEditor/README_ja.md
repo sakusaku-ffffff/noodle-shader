@@ -92,14 +92,15 @@ Unity -batchmode -quit -projectPath "/path/to/UnityProject" -executeMethod Noodl
 | 色調補正 | lilToneCorrection | すべて |
 | グレー | lilGray | すべて |
 | マットキャップUV | lilCalcMatCapUV | すべて |
-| ライト色 | lilGetLightColorDouble | ForwardBase |
-| ライト方向 | lilGetLightDirection | ForwardBase |
+| ライト色 | ComputeLights（OpenLit） | ForwardBase |
+| ライト方向 | ComputeLights（OpenLit） | ForwardBase |
 | SH環境光 | lilShadeSH9 | ForwardBase |
 | UV変形 | lilCalcUV | すべて |
 | 点滅 | lilCalcBlink | すべて |
 
 - ベクトルは Blender の座標でつなぎます。法線・視線・頭部方向は Unity の座標に直して渡し、方向の出力は Blender の座標に戻します。未接続なら lilToon 本体と同じ値を使います（マットキャップUV は lilToon と同じ値になることを描画して確かめています）
 - ライト色・ライト方向・SH環境光は、ForwardBase とアウトラインの色でだけ lilToon の関数（メインライト + SH）を呼びます。追加ライトのパスではそのライトの色と方向、影・Meta・アウトラインの幅では 0 になるので、SH が二重に足されません
+- ライト色とライト方向は、lilToon 本体（Built-in RP）が使う OpenLit の `ComputeLights` を呼びます。OpenLit が入っていない lilToon では `lilGetLightColorDouble` と `lilGetLightDirection` を使います。VRC Light Volumes の色は入りません
 - 影境界は `fwidth` を使うので、アウトラインの幅（頂点シェーダー）にはつなげません
 - マットキャップUV・ライトの 3 つ・UV変形・点滅は、焼き込みフレームに入れられません
 - **Tools > Noodle Shader > lilToon関数を解析** で、使える関数の一覧をコンソールに出します。lilToon の関数を読み取って試しにコンパイルした結果は `Library/NoodleShader` に残り、lilToon の版が変わったときだけ調べ直します
@@ -108,6 +109,33 @@ Unity -batchmode -quit -projectPath "/path/to/UnityProject" -executeMethod Noodl
 - lilToon を削除すると、lilToon のノードが赤くなり、コード生成はエラーになります。前に生成したシェーダーは書き換えないので、そのマテリアルはピンクになります（影響するマテリアルはコンソールに出ます）。グラフのノードとつながりは残ります
 - lilToon のノードを使ったグラフやシェーダーを人に渡すときは、受け取る人にも lilToon が要ります
 - lilToon のノードを使うシェーダーは、lilToon の include の分だけコンパイルが長くなります（下の「軽量化ガイド」の測り方で 1〜2 割ほど）。lilToon のノードを使わないグラフの出力は変わりません
+
+## lilToon マテリアルをノードに変換
+
+既存の lilToon マテリアルから、同じ見た目のノードグラフとマテリアルを作ります。lilToon 2.x がプロジェクトに必要です（変換後も、生成したシェーダーが lilToon の include を参照します）。
+
+1. **Project** でマテリアルを選ぶか、**Hierarchy** でアバターなどのオブジェクトを選びます（子の Renderer のマテリアルもすべて対象になります）
+2. **Tools > Noodle Shader > lilToonマテリアルを変換** を実行します。マテリアルの右クリックメニュー **Noodle Shader > lilToonマテリアルを変換** からも実行できます
+3. オブジェクトを選んでいるときは、**変換して差し替え** でシーンのマテリアルも差し替えます（Undo で戻せます）。**変換のみ** ならアセットを作るだけです
+
+元のマテリアルは変更しません。`<元の名前>_Noodle.asset`（グラフ）と、そのシェーダー・マテリアルを元のマテリアルと同じフォルダーに作ります。グラフは機能ごとのフレームに分かれています。反映できなかった設定は、マテリアルごとにコンソールへ出します。
+
+| 分類 | 変換する機能 |
+| --- | --- |
+| 種類 | 通常、アウトライン、カットアウト、半透明、Lite、Multi |
+| 色 | メインカラー、色調補正、2nd・3rd、アルファマスク、裏面の色、距離フェード |
+| ライト | 影 1〜3、影のマスクとぼかし、環境光、リムシェード、逆光ライト、明るさの下限と上限 |
+| 質感 | ノーマルマップ 1st・2nd、光沢、マットキャップ 1st・2nd、リムライト |
+| 発光 | 発光 1st・2nd、点滅、スクロール、蛍光 |
+| 描画設定 | アウトライン、カリング、ステンシル、深度、描画順 |
+
+- **未対応**（警告を出して、その機能なしで変換します）: ファーの毛、屈折、ラメ、視差、AudioLink、異方性反射、ディザー、ディゾルブ、グラデーション、影の LUT と SDF マスク、MSDF、テッセレーション、UV タイルやIDでの非表示
+- **変換しない種類**: ファーのみ、FakeShadow、アウトラインのみ、オーバーレイ、宝石
+- **近似になるもの**: 環境の反射はメタリック BSDF で代用します。ノーマルマップ 2nd の重ね方、半透明の追加ライト、発光に追加ライトが当たった所は lilToon と少し違います。アウトラインは透明な部分にも出ます
+- アニメーションは変換しません。lilToon のプロパティ（`_EmissionBlend` など）を動かしている場合は、変換後のプロパティに合わせて作り直してください
+- 影・光沢・マットキャップなどの対応機能は、D3D11 で lilToon 2.4.1 と同じメッシュ・ライト・テクスチャを使って描き、色を比べています
+
+スクリプトからは `NoodleShader.NodeEditor.BNLilConvert.Convert(material)` で変換できます。
 
 ## ワールド向けの機能
 
@@ -162,6 +190,7 @@ Blender でベイクした AO をつなぐと、**間接光（ライトマップ
 
 ### そのほかの設定
 
+- **透明部分を破棄**（ブレンドのとき）: 色もアルファも 0 の画素を捨てます。**深度を書き込む** と一緒に使うと、透明な部分が後ろの半透明を隠しません。lilToon から変換した半透明ではオンになります
 - **影を落とす** をオフ: `ForceNoShadowCasting`（水面やガラスが影を落とさないように。深度テクスチャ用の ShadowCaster パスは残ります）
 - **影を受ける** をオフ: リアルタイムの影のバリアントを作りません（シャドウマスクの影は残ります）
 - **LOD のクロスフェード**: LOD グループのディザのクロスフェード

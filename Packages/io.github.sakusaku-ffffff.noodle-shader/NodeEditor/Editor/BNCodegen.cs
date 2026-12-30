@@ -666,7 +666,8 @@ namespace NoodleShader.NodeEditor
             sb.AppendLine(BNBuild.GuidHeader + AssetDatabase.AssetPathToGUID(graphPath));
             sb.AppendLine(BNBuild.LibVersionHeader + LibraryVersion);
             bool lil = ctx.HasFeature("LIL");
-            if (lil) sb.AppendLine(BNLilNodes.Header + BNLilToon.Stamp);
+            // 出力につながっていない・焼き込み済みで関数を呼ばないときも書く（書かないと BNLilRebuild が起動のたびに作り直す）
+            if (lil || BNLilNodes.UsesLil(g)) sb.AppendLine(BNLilNodes.Header + BNLilToon.Stamp);
             sb.AppendLine($"Shader \"{shaderName}\"");
             sb.AppendLine("{");
             sb.AppendLine("    Properties");
@@ -779,6 +780,7 @@ namespace NoodleShader.NodeEditor
             sb.AppendLine();
             sb.AppendLine("        CGINCLUDE");
             sb.AppendLine($"        #define {renderDef} 1");
+            if (blended && st.discardInvisible) sb.AppendLine("        #define BN_DISCARD_INVISIBLE 1");
             if (locked != null)
                 foreach (var name in LockedGlobalNames) sb.AppendLine($"        #define {name} ({BNFormat.H(locked[name])})");
             foreach (var f in ctx.features) sb.AppendLine($"        #define BN_FEATURE_{f} 1");
