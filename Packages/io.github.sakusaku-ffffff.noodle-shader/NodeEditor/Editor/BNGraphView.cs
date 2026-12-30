@@ -1008,6 +1008,7 @@ namespace NoodleShader.NodeEditor
             var list = new List<SearchTreeEntry> { new SearchTreeGroupEntry(new GUIContent(ja ? "ノードを追加" : "Add Node"), 0) };
             foreach (var cat in Order)
             {
+                if (cat == BNCategory.LilToon && !BNLilToon.Installed) continue;   // lilToon がなければ追加しても使えない
                 var group = new List<SearchTreeEntry>();
                 foreach (var d in BNLibrary.All.Where(x => x.cat == cat && !x.hidden))
                 {

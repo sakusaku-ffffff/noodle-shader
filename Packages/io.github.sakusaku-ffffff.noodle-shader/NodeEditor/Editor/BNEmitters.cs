@@ -631,6 +631,12 @@ namespace NoodleShader.NodeEditor
                 sampler = $"bn_point_{wrap}_sampler";
                 ctx.Declare(sampler, $"SamplerState {sampler};");
             }
+            else if (wrap == "repeat" && n.GetProp("shared_sampler", "0") == "1")
+            {
+                // lilToon から変換したグラフのマスクなど（D3D11 のサンプラーは 16 個まで。BNLilConvert が付ける）
+                sampler = "bn_trilinear_repeat_sampler";
+                ctx.Declare(sampler, $"SamplerState {sampler};");
+            }
             else if (wrap == "repeat") sampler = "sampler" + tex;
             else
             {

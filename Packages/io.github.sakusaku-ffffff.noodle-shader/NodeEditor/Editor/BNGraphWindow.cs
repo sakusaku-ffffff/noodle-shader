@@ -205,6 +205,8 @@ namespace NoodleShader.NodeEditor
             bool back = EditorGUILayout.Toggle(Ja ? "裏面を非表示" : "Backface Culling", s.cull == UnityEngine.Rendering.CullMode.Back);
             bool zw = s.zWriteWhenBlended;
             if (rm == BNRenderMethod.Blended) zw = EditorGUILayout.Toggle(Ja ? "深度を書き込む" : "Depth Write", s.zWriteWhenBlended);
+            bool dis = s.discardInvisible;
+            if (rm == BNRenderMethod.Blended) dis = EditorGUILayout.Toggle(Ja ? "透明部分を破棄" : "Discard Invisible", s.discardInvisible);
             int qo = EditorGUILayout.IntField(Ja ? "描画順のオフセット" : "Queue Offset", s.queueOffset);
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Unity / VRChat", EditorStyles.boldLabel);
@@ -248,7 +250,7 @@ namespace NoodleShader.NodeEditor
                 Undo.RecordObject(graph, "Noodle Shader: Settings");
                 s.renderMethod = rm; s.alphaClip = clip;
                 s.cull = back ? UnityEngine.Rendering.CullMode.Back : UnityEngine.Rendering.CullMode.Off;
-                s.zWriteWhenBlended = zw; s.queueOffset = qo; s.additionalLights = add; s.outlineEnabled = ol; s.outlineNoShadows = olns;
+                s.zWriteWhenBlended = zw; s.discardInvisible = dis; s.queueOffset = qo; s.additionalLights = add; s.outlineEnabled = ol; s.outlineNoShadows = olns;
                 s.inlineConstants = inl; s.vrcFallback = fbs[fi];
                 s.castShadows = cast; s.receiveShadows = recv; s.lightmapSupport = lms; s.disableBatching = batch; s.lodCrossFade = lodf; s.fallback = fb; s.skipOptimizations = skipOpt; s.unrollLoops = unroll;
                 s.stencilRef = sref; s.stencilComp = scomp; s.stencilPass = spass; s.zTest = zt;

@@ -174,6 +174,8 @@ float4 bn_finish_alpha(float4 c, float4 screenPos)
         clip(c.a - bn_dither(pix));
         c.rgb /= max(c.a, 1e-4);
         c.a = 1.0;
+    #elif defined(BN_RENDER_BLEND) && defined(BN_DISCARD_INVISIBLE)
+        clip(max(c.a, max(max(c.r, c.g), c.b)) - 1e-6);   // 色もアルファも 0 なら、見た目は同じで深度だけ書かれなくなる
     #endif
     return c;
 }

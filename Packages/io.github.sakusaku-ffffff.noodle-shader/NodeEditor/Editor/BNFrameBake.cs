@@ -378,6 +378,8 @@ namespace NoodleShader.NodeEditor
             foreach (var line in ctx.uniforms.ToString().Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries))
                 sb.AppendLine("        " + line.TrimEnd('\r'));
             sb.AppendLine();
+            // lilToon の関数を呼ぶノードを焼くとき（BNShaderGen.Generate と同じ受け口）
+            if (ctx.HasFeature("LIL")) sb.AppendLine(BNLilToon.ReceiverCode(BNLilToon.IncludeDir, "        "));
             sb.AppendLine("        struct bn_bake_v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };");
             sb.AppendLine("        bn_bake_v2f bn_bake_vert(float4 vertex : POSITION, float2 uv : TEXCOORD0)");
             sb.AppendLine("        {");

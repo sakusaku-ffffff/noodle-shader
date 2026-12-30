@@ -143,6 +143,7 @@ namespace NoodleShader.NodeEditor
         public CullMode cull = CullMode.Back;
         public bool castShadows = true;
         public bool zWriteWhenBlended = false;
+        public bool discardInvisible = false;    // Blended: 何も見えない画素を捨てる（深度を書き込むとき、透明な部分が後ろの物を隠さない）
         public int queueOffset = 0;
         public bool additionalLights = true;
         public string vrcFallback = "Auto";
